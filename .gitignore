@@ -1,0 +1,31 @@
+# Python-generated files
+__pycache__/
+*.py[oc]
+build/
+dist/
+wheels/
+*.egg-info
+
+# Virtual environments
+.venv
+
+## logs
+**/logs
+
+# Credentials
+**/profiles.yml
+.env
+.env.*
+!.env.example
+
+# Private keys
+*.pem
+*.p8
+*.key
+
+# Downloaded datasets
+/data/
+
+# Local dbt settings and macOS
+**/.user.yml
+.DS_Store
