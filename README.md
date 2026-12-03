@@ -28,6 +28,9 @@ Data and field documentation: [NYC TLC](https://www.nyc.gov/site/tlc/about/tlc-t
 
 ```text
 nyc-green-taxi-analytics/
+├── sql/
+│   └── setup/
+│       └── 01_snowflake_setup.sql
 ├── pyproject.toml
 ├── uv.lock
 └── nyc_taxi_analytics/
@@ -46,27 +49,11 @@ are ignored by Git. Keep `uv.lock` and `.python-version` in version control.
 
 ## Local setup
 
-Prerequisite: [uv](https://docs.astral.sh/uv/getting-started/installation/).
-Run these from the repository root:
+### 1. Create the Snowflake objects
 
-```sh
-uv sync --locked
-source .venv/bin/activate
-dbt --version
-```
-
-uv uses the Python version in `.python-version` and manages the environment.
-Core and the Snowflake adapter are currently pinned to 1.11.0.
-
-Create your local configuration files, then open the copies in your editor.
-Skip a copy command if that local file already exists:
-
-```sh
-cp .env.example .env
-cp nyc_taxi_analytics/profiles.yml.example nyc_taxi_analytics/profiles.yml
-```
-
-The template expects the following Snowflake setup, provided by a later milestone:
+In a Snowflake worksheet, run [the setup script](sql/setup/01_snowflake_setup.sql)
+using a user who can switch to both `SYSADMIN` and `SECURITYADMIN`. The script
+creates the objects below and grants the dbt role access.
 
 | Object | Name |
 | --- | --- |
@@ -77,55 +64,73 @@ The template expects the following Snowflake setup, provided by a later mileston
 | Source schema | `RAW` |
 | dbt development schema | `DEV` |
 
-Store the encrypted private key outside the repository, for example at
-`~/.snowflake/keys/nyc_taxi_dbt.p8`. Edit the root `.env` file with your actual
-account identifier, the absolute private-key path, and the key passphrase.
-The variable names must match those in `profiles.yml.example`:
+### 2. Register the public key
 
-- `SNOWFLAKE_ACCOUNT`
-- `SNOWFLAKE_PRIVATE_KEY_PATH`
-- `DBT_ENV_SECRET_NYC_TAXI_KEY_PASSPHRASE`
+Generate an encrypted key pair if you need one. In a Snowflake worksheet,
+replace the placeholder with your public key body on one line, omitting the
+PEM header and footer. Run this block:
 
-Use shell-compatible assignments and single-quote values containing spaces or
-shell special characters. The key path should be absolute, without `~`.
-Keep `.env`, `profiles.yml`, and private keys out of Git; commit only templates
-with placeholders.
+```sql
+USE ROLE SECURITYADMIN;
 
-Load the environment variables into the current zsh session from the repository root:
+ALTER USER DBT_NYC_TAXI
+  SET RSA_PUBLIC_KEY = '<YOUR_PUBLIC_KEY_BODY>';
+```
+
+Keep the matching encrypted private key outside the repository, for example
+at `~/.snowflake/keys/nyc_taxi_dbt.p8`.
+
+### 3. Set up dbt locally
+
+Install [uv](https://docs.astral.sh/uv/getting-started/installation/) if needed.
+In Terminal, from the repository root, install the locked dependencies and
+activate the environment:
+
+```sh
+uv sync --locked
+source .venv/bin/activate
+dbt --version
+```
+
+Create the local configuration files. Skip either copy if its destination
+already exists:
+
+```sh
+cp .env.example .env
+cp nyc_taxi_analytics/profiles.yml.example nyc_taxi_analytics/profiles.yml
+```
+
+Edit the root `.env` file:
+
+| Variable | Value |
+| --- | --- |
+| `SNOWFLAKE_ACCOUNT` | Snowflake account identifier, with the URL scheme and `.snowflakecomputing.com` suffix omitted |
+| `SNOWFLAKE_PRIVATE_KEY_PATH` | Absolute path to the encrypted private key file |
+| `DBT_ENV_SECRET_NYC_TAXI_KEY_PASSPHRASE` | Passphrase for that private key |
+
+Use shell-compatible assignments and quote values containing spaces or shell
+special characters. Keep your local `.env`, `profiles.yml`, and keys out of Git.
+
+### 4. Check the connection
+
+In the same terminal, start from the repository root. Load `.env`, move into
+the dbt project folder, and run the connection check:
 
 ```sh
 set -a
-source .env
+source ./.env
 set +a
-```
 
-`set -a` automatically exports variables loaded from the file so dbt can read
-them. `set +a` disables automatic export for subsequent assignments; the loaded
-variables remain exported. Only source your own trusted configuration file.
-Activating `.venv` does not load `.env`. Repeat activation and environment loading
-when opening a new terminal. If already inside `nyc_taxi_analytics`, use
-`source ../.venv/bin/activate` and `source ../.env` instead.
-
-The account identifier is the value used by the Snowflake connector, without a
-URL scheme or `.snowflakecomputing.com` suffix. The passphrase must match the key.
-
-After provisioning Snowflake, enter the dbt project folder and test the connection:
-
-```sh
 cd nyc_taxi_analytics
 dbt debug --profiles-dir .
 ```
 
-To validate project configuration without testing a Snowflake connection, run
-this from the same dbt project folder:
+Look for `All checks passed!`. In a new terminal, activate the environment
+and load `.env` again before running dbt.
 
-```sh
-dbt parse --profiles-dir .
-```
-
-Parsing needs the profile and environment variables but does not validate the
-Snowflake connection. There are no taxi models or sources yet. Add them before
-running `dbt build`; raw loading and transformations come in later milestones.
+To validate the dbt configuration without connecting to Snowflake, run
+`dbt parse --profiles-dir .` from the dbt project folder. The first models
+and source tables will be added in later milestones.
 
 ## Milestones
 
