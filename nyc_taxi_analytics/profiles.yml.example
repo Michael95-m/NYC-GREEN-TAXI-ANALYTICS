@@ -1,0 +1,16 @@
+# Copy to profiles.yml locally; profiles.yml is ignored by Git.
+# The Snowflake service user and its permissions are set up separately.
+nyc_taxi_analytics:
+  target: dev
+  outputs:
+    dev:
+      type: snowflake
+      account: "{{ env_var('SNOWFLAKE_ACCOUNT') }}"
+      user: DBT_NYC_TAXI
+      role: DBT_NYC_TAXI_ROLE
+      private_key_path: "{{ env_var('SNOWFLAKE_PRIVATE_KEY_PATH') }}"
+      private_key_passphrase: "{{ env_var('DBT_ENV_SECRET_NYC_TAXI_KEY_PASSPHRASE') }}"
+      database: NYC_TAXI
+      warehouse: DBT_TAXI_WH
+      schema: DEV
+      threads: 1
