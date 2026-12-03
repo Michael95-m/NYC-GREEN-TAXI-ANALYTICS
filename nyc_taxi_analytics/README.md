@@ -1,15 +1,10 @@
-Welcome to your new dbt project!
+# dbt project
 
-### Using the starter project
+See the [repository README](../README.md) for setup and project milestones.
 
-Try running the following commands:
-- dbt run
-- dbt test
+- `models/staging/tlc/`: source column names, types, and quality flags (views).
+- `models/marts/core/`: trip fact table and zone/date dimensions (tables).
+- `models/marts/reporting/`: aggregates for dashboard queries (tables).
 
-
-### Resources:
-- Learn more about dbt [in the docs](https://docs.getdbt.com/docs/introduction)
-- Check out [Discourse](https://discourse.getdbt.com/) for commonly asked questions and answers
-- Join the [chat](https://community.getdbt.com/) on Slack for live discussions and support
-- Find [dbt events](https://events.getdbt.com) near you
-- Check out [the blog](https://blog.getdbt.com/) for the latest news on dbt's development and best practices
+For version one, dbt models share `NYC_TAXI.DEV`. Original source tables live
+in `NYC_TAXI.RAW`. Model folders do not create separate Snowflake schemas.

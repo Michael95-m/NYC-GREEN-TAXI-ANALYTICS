@@ -1,18 +1,21 @@
 # Python-generated files
 __pycache__/
-*.py[oc]
+*.py[cod]
 build/
 dist/
 wheels/
-*.egg-info
+*.egg-info/
 
 # Virtual environments
-.venv
+.venv/
 
-## logs
-**/logs
+# dbt-generated files
+**/target/
+**/dbt_packages/
+**/logs/
+**/.user.yml
 
-# Credentials
+# Local credentials
 **/profiles.yml
 .env
 .env.*
@@ -26,6 +29,5 @@ wheels/
 # Downloaded datasets
 /data/
 
-# Local dbt settings and macOS
-**/.user.yml
+# macOS
 .DS_Store

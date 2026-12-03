@@ -1,7 +1,7 @@
 [project]
 name = "nyc-green-taxi-analytics"
 version = "0.1.0"
-description = "Add your description here"
+description = "NYC Green Taxi analytics with Snowflake, dbt, and Metabase"
 readme = "README.md"
 requires-python = ">=3.13"
 dependencies = [
