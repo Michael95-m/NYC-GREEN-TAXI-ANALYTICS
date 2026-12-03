@@ -1,0 +1,10 @@
+sources:
+  - name: tlc
+    database: NYC_TAXI
+    schema: RAW
+    tables:
+      - name: taxi_zones
+        identifier: TAXI_ZONES
+
+      - name: green_trips
+        identifier: GREEN_TRIPS

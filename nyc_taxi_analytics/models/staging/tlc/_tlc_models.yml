@@ -1,0 +1,19 @@
+version: 2
+
+models:
+  - name: stg_tlc_zones
+    columns:
+      - name: location_id
+        data_tests:
+          - not_null
+          - unique
+
+  - name: stg_tlc_green_taxi_trips
+    columns:
+      - name: source_filename
+        data_tests:
+          - not_null
+
+      - name: source_file_row_number
+        data_tests:
+          - not_null
