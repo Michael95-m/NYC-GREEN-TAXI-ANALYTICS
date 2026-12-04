@@ -170,8 +170,7 @@ Run block D to load the trip records and zone lookup. The Green Taxi load
 captures the source filename and row number. The zone load reads the four
 CSV columns in file order and skips the header.
 
-<details>
-<summary><strong>4. Verify the raw load</strong></summary>
+### 4. Verify the raw load
 
 Run block E and compare the counts with the first `COPY INTO` results. The
 zone row count should match the distinct zone ID count. To check for duplicate
@@ -191,7 +190,12 @@ dbt show --profiles-dir . --limit 2 --inline "
 "
 ```
 
-</details>
+## Data quality
+
+- Incorrect pickup or drop-off zone matches fail the build.
+- Trips with a drop-off before pickup raise a warning and stay in the fact table.
+- The September 2026 batch contained 46,676 trips with zero missing or
+  unmatched location IDs and zero drop-offs before pickup.
 
 ## Milestones
 
