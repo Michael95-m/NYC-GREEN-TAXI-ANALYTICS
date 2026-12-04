@@ -23,6 +23,30 @@ The [daily reporting model](nyc_taxi_analytics/models/marts/reporting/rpt_green_
 counts trips in Snowflake. A [dbt reconciliation test](nyc_taxi_analytics/tests/assert_rpt_green_taxi_daily_matches_fact.sql)
 compares each day's trip count and monetary totals with the trip fact table.
 
+### September pickup activity
+
+- **East Harlem North (74)** led with **10,966 recorded pickups**. Its busiest hour
+  was **08:00–08:59**, with **932 pickups** across the month.
+- **Queens** recorded **12,703 pickups**, averaging **$28.26 in fare** and
+  **20.47 minutes** per trip with valid duration. **Manhattan** recorded
+  **25,489 pickups**, averaging **$16.39** and **17.93 minutes**.
+
+The [pickup activity mart](nyc_taxi_analytics/models/marts/reporting/rpt_green_taxi_pickup_activity.sql)
+has one row per observed pickup date, pickup hour, and original pickup location ID.
+Trips with missing lookup attributes remain in the mart. Rank known location IDs
+by trip count and use their names and IDs together as chart labels.
+
+Average fare includes signed, non-null fares, including zero. Average duration
+includes trips whose drop-off is at or after pickup. Both averages divide the
+summed measure by its own eligible trip count after grouping. An empty
+denominator produces a null average.
+
+| Metabase card | Snowflake query |
+| --- | --- |
+| Top 10 pickup zones | [Rank zones by recorded pickups](sql/reporting/top_pickup_zones.sql) |
+| Pickup hour by zone | [Count pickups by hour for the same ten zones](sql/reporting/pickup_hours_by_zone.sql) |
+| Borough comparison | [Compare trip counts, average fares and durations](sql/reporting/borough_comparison.sql) |
+
 ## Initial scope and modeling
 
 Start with September 2026 Green Taxi trips and the taxi zone lookup.
