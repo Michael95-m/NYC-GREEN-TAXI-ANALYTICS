@@ -1,0 +1,32 @@
+models:
+  - name:  dim_zones
+    description: One row per location ID.
+    columns:
+      - name: location_id
+        data_tests:
+          - not_null
+          - unique 
+
+  - name:  fct_trips
+    description: One row per staged green taxi trip record.
+    columns:
+      - name: pickup_location_id
+        description: Pickup location ID reported in the source trip.
+      - name: pickup_zone_id
+        description: Matched pickup location ID in dim_zones, or null when no zone matches.
+      - name: dropoff_location_id
+        description: Drop-off location ID reported in the source trip.
+      - name: dropoff_zone_id
+        description: Matched drop-off location ID in dim_zones, or null when no zone matches.
+      - name: trip_key
+        data_tests:
+          - not_null
+          - unique 
+
+      - name: source_filename
+        data_tests:
+          - not_null
+
+      - name: source_file_row_number
+        data_tests:
+          - not_null
