@@ -1,0 +1,11 @@
+version: 2
+
+models:
+  - name: rpt_green_taxi_daily
+    description: One row per observed pickup date for Green Taxi trips.
+    columns:
+      - name: pickup_date
+        description: Calendar date of the trip pickup.
+        data_tests:
+          - not_null
+          - unique

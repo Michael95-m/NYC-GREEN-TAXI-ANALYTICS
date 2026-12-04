@@ -12,6 +12,17 @@ Taxi trip records into tested analytical models and a dashboard.
 Recorded trips describe observed activity; they do not measure unmet demand.
 Keep fare amount, tip amount, and total amount as separate measures.
 
+## Dashboard
+
+The Metabase chart shows green taxi trips by pickup date for all 30 days of
+September 2026. September 5 had 1,243 trips and September 8 had 1,778.
+
+![Line chart of daily NYC green taxi trip counts in September 2026](docs/images/green-taxi-daily-trips.png)
+
+The [daily reporting model](nyc_taxi_analytics/models/marts/reporting/rpt_green_taxi_daily.sql)
+counts trips in Snowflake. A [dbt reconciliation test](nyc_taxi_analytics/tests/assert_rpt_green_taxi_daily_matches_fact.sql)
+compares each day's trip count and monetary totals with the trip fact table.
+
 ## Initial scope and modeling
 
 Start with September 2026 Green Taxi trips and the taxi zone lookup.
