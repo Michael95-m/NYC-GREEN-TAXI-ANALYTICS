@@ -1,0 +1,24 @@
+models:
+  - name:  dim_zones
+    description: One row per location ID.
+    columns:
+      - name: location_id
+        data_tests:
+          - not_null
+          - unique 
+
+  - name:  fct_trips
+    description: One row per staged green taxi trip record.
+    columns:
+      - name: trip_key
+        data_tests:
+          - not_null
+          - unique 
+
+      - name: source_filename
+        data_tests:
+          - not_null
+
+      - name: source_file_row_number
+        data_tests:
+          - not_null

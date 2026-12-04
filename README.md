@@ -15,8 +15,8 @@ Keep fare amount, tip amount, and total amount as separate measures.
 ## Initial scope and modeling
 
 Start with September 2026 Green Taxi trips and the taxi zone lookup.
-Use a transaction fact table with one row per source trip record, plus zone and
-date dimensions. Join the zone dimension for both pickup and drop-off locations.
+Use a trip fact table with one row per source trip record and a zone dimension.
+Join the zone dimension for both pickup and drop-off locations.
 Preserve filename and source row number during loading to identify source records.
 
 Data and field documentation: [NYC TLC](https://www.nyc.gov/site/tlc/about/tlc-trip-record-data.page).
