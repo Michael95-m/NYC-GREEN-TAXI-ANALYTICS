@@ -9,3 +9,32 @@ models:
         data_tests:
           - not_null
           - unique
+
+  - name: rpt_green_taxi_pickup_activity
+    description: One row per observed pickup date, hour and original pickup location ID. Unknown locations remain in the counts.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [pickup_date, pickup_hour, pickup_location_id]
+    columns:
+      - name: total_fare_amount
+        description: Signed sum of reported fares, including zero fares.
+      - name: fare_count
+        description: Number of records with a non-null fare. Use as the denominator for average fare.
+      - name: total_duration_seconds
+        description: Sum of elapsed seconds for trips with a drop-off at or after pickup.
+      - name: duration_count
+        description: Number of trips with valid duration. Use as the denominator for average duration.
+
+unit_tests:
+  - name: pickup_activity_fare_and_duration_denominators
+    model: rpt_green_taxi_pickup_activity
+    given:
+      - input: ref('fct_trips')
+        rows:
+          - {pickup_datetime: '2026-09-01 08:00:00', dropoff_datetime: '2026-09-01 08:10:00', pickup_location_id: 74, fare_amount: 10}
+          - {pickup_datetime: '2026-09-01 08:05:00', dropoff_datetime: '2026-09-01 08:25:00', pickup_location_id: 74, fare_amount: 0}
+          - {pickup_datetime: '2026-09-01 08:15:00', dropoff_datetime: '2026-09-01 08:10:00', pickup_location_id: 74, fare_amount: null}
+    expect:
+      rows:
+        - {pickup_date: '2026-09-01', pickup_hour: 8, pickup_location_id: 74, trip_count: 3, total_fare_amount: 10, fare_count: 2, total_duration_seconds: 1800, duration_count: 2}
