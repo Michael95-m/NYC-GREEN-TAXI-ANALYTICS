@@ -16,10 +16,12 @@ SELECT
     ,   t.dropoff_datetime
     ,   t.store_and_forward_flag
     ,   t.rate_code_id
+    ,   t.pickup_location_id
     ,   p.location_id as pickup_zone_id
     ,   coalesce(p.BOROUGH, '') as pickup_borough
     ,   coalesce(p.zone_name, '') as pickup_zone_name
     ,   coalesce(p.service_zone, '') as pickup_service_zone
+    ,   t.dropoff_location_id
     ,   d.location_id as dropoff_zone_id
     ,   coalesce(d.BOROUGH, '') as dropoff_borough
     ,   coalesce(d.zone_name, '') as dropoff_zone_name
