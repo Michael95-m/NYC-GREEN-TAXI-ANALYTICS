@@ -14,6 +14,8 @@ Keep fare amount, tip amount, and total amount as separate measures.
 
 ## Dashboard
 
+[Rebuild this dashboard in Metabase](docs/metabase/README.md)
+
 The daily trips chart uses `rpt_green_taxi_daily`. The zone ranking, hourly pickup chart, and borough comparison use `rpt_green_taxi_pickup_activity`.
 
 The Metabase chart shows green taxi trips by pickup date for all 30 days of
