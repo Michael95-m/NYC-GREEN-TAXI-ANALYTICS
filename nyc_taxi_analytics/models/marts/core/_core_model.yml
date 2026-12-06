@@ -1,32 +1,101 @@
 models:
-  - name:  dim_zones
-    description: One row per location ID.
+  - name: dim_zones
+    description: One row per TLC location ID, used for pickup and drop-off lookups.
     columns:
       - name: location_id
+        description: TLC location identifier used for both pickup and drop-off lookups.
         data_tests:
           - not_null
-          - unique 
-
-  - name:  fct_trips
+          - unique
+      - name: borough
+        description: Borough label supplied by TLC.
+      - name: zone_name
+        description: TLC taxi zone name. Multiple IDs can share a name.
+      - name: service_zone
+        description: TLC service zone classification.
+  - name: fct_trips
     description: One row per staged green taxi trip record.
     columns:
-      - name: pickup_location_id
-        description: Pickup location ID reported in the source trip.
-      - name: pickup_zone_id
-        description: Matched pickup location ID in dim_zones, or null when no zone matches.
-      - name: dropoff_location_id
-        description: Drop-off location ID reported in the source trip.
-      - name: dropoff_zone_id
-        description: Matched drop-off location ID in dim_zones, or null when no zone matches.
       - name: trip_key
+        description: Surrogate key generated from the source filename and file row number.
         data_tests:
           - not_null
-          - unique 
-
+          - unique
       - name: source_filename
+        description: Name of the staged file containing the record.
         data_tests:
           - not_null
-
       - name: source_file_row_number
+        description: Position of the trip record within the source file.
         data_tests:
           - not_null
+      - name: vendor_id
+        description: TLC trip provider code.
+      - name: pickup_datetime
+        description: Recorded pickup date and time.
+      - name: dropoff_datetime
+        description: Recorded drop-off date and time.
+      - name: store_and_forward_flag
+        description: Source flag indicating whether the record was stored before transmission.
+      - name: rate_code_id
+        description: Reported fare rate code.
+      - name: passenger_count
+        description: Reported number of passengers.
+      - name: trip_distance
+        description: Reported trip distance in miles.
+      - name: payment_type
+        description: Source payment method code.
+      - name: trip_type
+        description: Source trip type code.
+      - name: request_source
+        description: Trip request source as reported in the input.
+      - name: pickup_location_id
+        description: Original pickup location ID reported in the trip record.
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_zones')
+                field: location_id
+      - name: pickup_zone_id
+        description: Matched pickup location ID, null if the lookup has no match.
+      - name: pickup_borough
+        description: Pickup borough from the lookup, or an empty string when unavailable.
+      - name: pickup_zone_name
+        description: Pickup zone name from the lookup, or an empty string when unavailable.
+      - name: pickup_service_zone
+        description: Pickup service zone from the lookup, or an empty string when unavailable.
+      - name: dropoff_location_id
+        description: Original dropoff location ID reported in the trip record.
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_zones')
+                field: location_id
+      - name: dropoff_zone_id
+        description: Matched dropoff location ID, null if the lookup has no match.
+      - name: dropoff_borough
+        description: Dropoff borough from the lookup, or an empty string when unavailable.
+      - name: dropoff_zone_name
+        description: Dropoff zone name from the lookup, or an empty string when unavailable.
+      - name: dropoff_service_zone
+        description: Dropoff service zone from the lookup, or an empty string when unavailable.
+      - name: fare_amount
+        description: Fare in USD as reported, including signed adjustments.
+      - name: extra_amount
+        description: Extras in USD as reported, including signed adjustments.
+      - name: mta_tax
+        description: MTA tax in USD as reported, including signed adjustments.
+      - name: tip_amount
+        description: Tip in USD as reported, including signed adjustments.
+      - name: tolls_amount
+        description: Tolls in USD as reported, including signed adjustments.
+      - name: ehail_fee
+        description: E-hail fee in USD as reported, including signed adjustments.
+      - name: improvement_surcharge
+        description: Improvement surcharge in USD as reported, including signed adjustments.
+      - name: total_amount
+        description: Total charge in USD as reported, including signed adjustments.
+      - name: congestion_surcharge
+        description: Congestion surcharge in USD as reported, including signed adjustments.
+      - name: cbd_congestion_fee
+        description: Central business district congestion fee in USD as reported, including signed adjustments.
