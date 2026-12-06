@@ -2,29 +2,59 @@ version: 2
 
 models:
   - name: rpt_green_taxi_daily
-    description: One row per observed pickup date for Green Taxi trips.
+    description: One row per observed pickup date across all Green Taxi trip records with a pickup timestamp.
     columns:
       - name: pickup_date
-        description: Calendar date of the trip pickup.
+        description: Calendar date from the reported pickup timestamp.
         data_tests:
           - not_null
           - unique
+      - name: trip_count
+        description: Count of trip records with a pickup timestamp, including records with missing, zero, or negative fares.
+      - name: total_fare_amount
+        description: Sum of reported fares in USD. Includes zero and negative fares and ignores missing fares.
+      - name: total_tip_amount
+        description: Sum of reported tips in USD.
+      - name: total_extra_amount
+        description: Sum of reported extra charges in USD.
+      - name: total_mta_tax
+        description: Sum of reported MTA tax in USD.
+      - name: total_tolls_amount
+        description: Sum of reported tolls in USD, including negative amounts.
+      - name: total_reported_amount
+        description: Sum in USD of the source total_amount field. Each trip contributes its reported total once.
 
   - name: rpt_green_taxi_pickup_activity
-    description: One row per observed pickup date, hour and original pickup location ID. Unknown locations remain in the counts.
+    description: One row per observed pickup date, pickup hour, and original pickup location ID. Includes trips with a pickup timestamp even when the location is missing or unmatched.
     data_tests:
       - dbt_utils.unique_combination_of_columns:
           arguments:
             combination_of_columns: [pickup_date, pickup_hour, pickup_location_id]
     columns:
+      - name: pickup_date
+        description: Calendar date from the reported pickup timestamp.
+        data_tests:
+          - not_null
+      - name: pickup_hour
+        description: Hour of day from the reported pickup timestamp, from 0 through 23.
+        data_tests:
+          - not_null
+      - name: pickup_location_id
+        description: Original TLC pickup location ID. A null ID forms its own group within each date and hour.
+      - name: pickup_zone_name
+        description: Zone name from the pickup lookup. Missing or empty labels display as Unknown zone.
+      - name: pickup_borough
+        description: Borough from the pickup lookup. Missing or empty labels display as Unknown borough.
+      - name: trip_count
+        description: Count of trip records with a pickup timestamp, including records with missing, zero, or negative fares.
       - name: total_fare_amount
-        description: Signed sum of reported fares, including zero fares.
+        description: Sum of reported fares in USD. Includes zero and negative fares and ignores missing fares.
       - name: fare_count
-        description: Number of records with a non-null fare. Use as the denominator for average fare.
+        description: Count of non-null fares. Divide summed total_fare_amount by summed fare_count to get the average fare in USD.
       - name: total_duration_seconds
-        description: Sum of elapsed seconds for trips with a drop-off at or after pickup.
+        description: Sum of elapsed seconds for trips whose drop-off is at or after pickup. A zero-duration trip contributes zero seconds.
       - name: duration_count
-        description: Number of trips with valid duration. Use as the denominator for average duration.
+        description: Count of trips with a valid duration. Divide summed total_duration_seconds by summed duration_count and then by 60 to get the average in minutes.
 
 unit_tests:
   - name: pickup_activity_fare_and_duration_denominators

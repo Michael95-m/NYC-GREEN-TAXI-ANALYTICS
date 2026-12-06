@@ -2,6 +2,7 @@ version: 2
 
 models:
   - name: stg_tlc_zones
+    description: One row per TLC zone lookup record, identified by location_id.
     columns:
       - name: location_id
         data_tests:
@@ -9,6 +10,7 @@ models:
           - unique
 
   - name: stg_tlc_green_taxi_trips
+    description: One row per raw trip record, identified by source_filename and source_file_row_number.
     columns:
       - name: source_filename
         data_tests:
