@@ -1,8 +1,22 @@
+{{ config(
+    materialized='incremental',
+    incremental_strategy='merge',
+    unique_key='trip_key'
+) }}
+
 WITH TRIPS AS 
 (
 SELECT  
     *
-FROM {{ ref('stg_tlc_green_taxi_trips') }}
+FROM {{ ref('stg_tlc_green_taxi_trips') }} as staged
+{% if is_incremental() %}
+WHERE NOT EXISTS (
+    SELECT 1
+    FROM {{ this }} as existing
+    WHERE existing.source_filename = staged.source_filename
+      AND existing.source_file_row_number = staged.source_file_row_number
+)
+{% endif %}
 ),
 zones AS
 (
