@@ -45,3 +45,23 @@ from this directory:
 ```bash
 dbt build --profiles-dir . --select path:models/marts/reporting
 ```
+
+## Incremental trip loading
+
+`fct_trips` merges new source records using `trip_key`. Subsequent runs select
+filename and row-number pairs absent from the existing fact. Older pickup dates
+are eligible, so backfilled monthly files can be processed.
+
+From this directory with the project environment loaded, run:
+
+```sh
+dbt build --profiles-dir . --select +fct_trips+
+```
+
+Treat loaded source files as immutable. Repeating a build with identical input
+adds zero fact records. Source uniqueness tests must pass before ingestion is
+considered complete.
+
+For corrected files, replace the affected raw batch first, then rebuild the fact
+and downstream reports with `dbt build --profiles-dir . --full-refresh --select +fct_trips+`.
+This also refreshes historical zone labels after a lookup change.

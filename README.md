@@ -18,38 +18,29 @@ Keep fare amount, tip amount, and total amount as separate measures.
 
 The daily trips chart uses `rpt_green_taxi_daily`. The zone ranking, hourly pickup chart, and borough comparison use `rpt_green_taxi_pickup_activity`.
 
-The Metabase chart shows green taxi trips by pickup date for all 30 days of
-September 2026. September 5 had 1,243 trips and September 8 had 1,778.
+### Daily trips
 
-![Line chart of daily NYC green taxi trip counts in September 2026](docs/images/green-taxi-daily-trips.png)
+![Daily green taxi pickups in September 2026](docs/images/green-taxi-daily-trips.png)
 
-The [daily reporting model](nyc_taxi_analytics/models/marts/reporting/rpt_green_taxi_daily.sql)
-counts trips in Snowflake. A [dbt reconciliation test](nyc_taxi_analytics/tests/assert_rpt_green_taxi_daily_matches_fact.sql)
-compares each day's trip count and monetary totals with the trip fact table.
+Daily pickups rose from 1,243 on September 5 to 1,778 on September 8. [Daily reconciliation test](nyc_taxi_analytics/tests/assert_rpt_green_taxi_daily_matches_fact.sql)
 
 ### Top 10 pickup zones
 
-East Harlem North (74) led with **10,966 recorded pickups** in September.
-[Zone ranking query](sql/reporting/top_pickup_zones.sql)
+![Ten pickup zones ranked by trip count](docs/images/top-pickup-zones.png)
 
-![Horizontal bar chart ranking September pickups, led by East Harlem North, East Harlem South, and Morningside Heights](docs/images/top-pickup-zones.png)
+East Harlem North (74) led September with **10,966 pickups**. [Zone ranking query](sql/reporting/top_pickup_zones.sql)
 
 ### Hourly pickups by zone
 
-The chart groups pickups across the month by hour of day for those same ten zones.
-East Harlem North peaked at **08:00–08:59**, with **932 pickups** in that hour across September.
-[Hourly pickup query](sql/reporting/pickup_hours_by_zone.sql)
+![Hourly pickup totals for the ten busiest zones, with East Harlem North peaking at hour 8](docs/images/hourly-pickups-by-zone.png)
 
-![Hourly trip counts for the ten busiest zones, showing East Harlem North's morning peak](docs/images/hourly-pickups-by-zone.png)
+The upper green line is East Harlem North (74). Its peak of **932 pickups** combines all September trips starting there between 8:00 and 8:59 AM. [Hourly pickup query](sql/reporting/pickup_hours_by_zone.sql)
 
 ### Trips, fare, and duration by pickup borough
 
-**Queens** recorded **12,703 pickups**, averaging **$28.26 in fare** and
-**20.47 minutes** per trip with valid duration. **Manhattan** recorded
-**25,489 pickups**, averaging **$16.39** and **17.93 minutes**.
-[Borough comparison query](sql/reporting/borough_comparison.sql)
+![Trip counts, average fares in USD, and average durations in minutes by pickup borough](docs/images/borough-comparison.png)
 
-![Metabase table comparing eight pickup borough labels by recorded trips, average fare in USD, and average duration in minutes](docs/images/borough-comparison.png)
+Average fare was **$28.26** for trips starting in Queens and **$16.39** for trips starting in Manhattan. [Borough comparison query](sql/reporting/borough_comparison.sql)
 
 The [pickup activity mart](nyc_taxi_analytics/models/marts/reporting/rpt_green_taxi_pickup_activity.sql)
 has one row per observed pickup date, pickup hour, and original pickup location ID.
@@ -60,6 +51,22 @@ Average fare includes signed, non-null fares, including zero. Average duration
 includes trips whose drop-off is at or after pickup. Both averages divide the
 summed measure by its own eligible trip count after grouping. An empty
 denominator produces a null average.
+
+## Incremental backfill verification
+
+August 2026 added **40,687** source records. September remained at **46,676**
+records. Raw, staging, and fact counts matched for each file after the load
+and repeat run. Repeating the August `COPY INTO` loaded zero rows, and
+repeating dbt affected zero fact rows.
+
+A full rebuild in a separate schema matched the incremental fact in both
+directions. Both reporting tables matched at USD cent precision. The August
+file contributed no September pickups, so the September dashboard totals
+stayed the same. Twelve August-file trips had September drop-offs. Two
+recorded durations of 1,388 and 2,321 minutes warrant data-quality review.
+
+See the [backfill script](sql/raw/03_backfill_green_trips_2026_08.sql) and
+[verification tracker](docs/project-progress.md).
 
 ## Initial scope and modeling
 
