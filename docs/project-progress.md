@@ -1,8 +1,8 @@
 # NYC Green Taxi project progress
 
-**Current checkpoint (2026-12-06).** Seven of the eight original milestones are complete. The September baseline and August backfill are verified on `feat/incremental-loading`. The repeat build and isolated full rebuild passed all 34 steps.
+**Current checkpoint (2026-12-06).** All eight original milestones are complete. The September baseline and August backfill were verified and merged in [PR #12](https://github.com/Michael95-m/NYC-GREEN-TAXI-ANALYTICS/pull/12). The repeat build and isolated full rebuild passed all 34 steps.
 
-**Next action.** Review and publish the incremental-loading branch. Update this tracker in the same PR as each completed step. Record measured counts or a link to the build or PR beside the relevant checkbox.
+**Next action.** Automate monthly ingestion, starting with a repeat load that adds zero raw records.
 
 ## Original milestones
 
@@ -13,7 +13,7 @@
 - [x] 5. Core models — build one fact row per trip record and one dimension row per location ID.
 - [x] 6. Data quality — verify keys, counts, zone matches, and trip timing.
 - [x] 7. Reporting — build the daily mart and Metabase dashboard. The [pickup activity extension](https://github.com/Michael95-m/NYC-GREEN-TAXI-ANALYTICS/pull/9) added zone, hour, and borough reporting.
-- [ ] 8. Incremental loading — complete the baseline, backfill, and verification steps below.
+- [x] 8. Incremental loading — baseline, August backfill, repeat-run verification, and isolated full rebuild completed in [PR #12](https://github.com/Michael95-m/NYC-GREEN-TAXI-ANALYTICS/pull/12).
 
 ## 1. Review and merge the model standards
 
