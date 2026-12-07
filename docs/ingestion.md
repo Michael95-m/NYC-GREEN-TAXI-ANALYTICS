@@ -7,7 +7,7 @@ Run dbt afterwards to update the fact and reporting tables.
 ## 1. Complete the initial setup
 
 Follow the root README's [local setup](../README.md#local-setup) and
-[initial raw setup](../README.md#load-raw-data-into-snowflake) first. The monthly
+[initial raw setup](raw-setup.md) first. The monthly
 command uses the existing service user, warehouse, stage, file format, and raw
 table; it does not create them. The raw table must include `SOURCE_FILENAME`
 and `SOURCE_FILE_ROW_NUMBER`.
