@@ -1,0 +1,56 @@
+name: Validate project
+
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+# Validation needs repository read access and no Snowflake credentials.
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    name: Python, Compose, and dbt checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.9.16"
+
+      - name: Install Python and locked dependencies
+        run: |
+          uv python install
+          uv sync --locked
+
+      - name: Check Python and shell syntax
+        run: |
+          uv run --locked python -m compileall -q scripts airflow/dags
+          bash -n scripts/load_env.sh
+
+      - name: Validate Compose files
+        # Placeholders let Compose validate configuration without real credentials.
+        env:
+          SNOWFLAKE_ACCOUNT: ci-placeholder
+          SNOWFLAKE_PRIVATE_KEY_PATH: /tmp/ci-placeholder.p8
+          DBT_ENV_SECRET_NYC_TAXI_KEY_PASSPHRASE: ci-placeholder
+        run: |
+          docker compose -f compose.yaml config --quiet
+          docker compose -f compose.airflow.yaml config --quiet
+
+      - name: Install dbt packages
+        run: uv run --locked dbt deps --project-dir nyc_taxi_analytics --profiles-dir .github/dbt
+
+      - name: Parse dbt project
+        run: uv run --locked dbt parse --no-partial-parse --project-dir nyc_taxi_analytics --profiles-dir .github/dbt

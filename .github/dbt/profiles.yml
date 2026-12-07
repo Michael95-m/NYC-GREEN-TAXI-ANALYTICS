@@ -1,0 +1,14 @@
+# Non-secret profile for parsing only. No connection is attempted in CI.
+nyc_taxi_analytics:
+  target: ci
+  outputs:
+    ci:
+      type: snowflake
+      account: ci-placeholder
+      user: ci-placeholder
+      password: ci-placeholder
+      role: ci-placeholder
+      database: NYC_TAXI
+      warehouse: DBT_TAXI_WH
+      schema: CI
+      threads: 1
