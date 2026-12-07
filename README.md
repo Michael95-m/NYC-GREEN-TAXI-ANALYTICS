@@ -81,6 +81,13 @@ commands, dbt builds, and verification.
 The [local Airflow guide](docs/airflow/README.md) runs the ingestion command
 and dbt build as a manually triggered workflow, separately from Metabase.
 
+## Pull request checks
+
+GitHub Actions validates locked dependencies, Python and shell syntax, Compose
+configuration, and dbt parsing. It uses a placeholder profile and requires no
+Snowflake credentials. See the [CI guide](docs/ci.md) for what each check catches
+and how to run it locally. Data tests continue to run in the Airflow dbt build.
+
 ## Initial scope and modeling
 
 Start with September 2026 Green Taxi trips and the taxi zone lookup.

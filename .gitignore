@@ -17,6 +17,7 @@ wheels/
 
 # Local credentials
 **/profiles.yml
+!/.github/dbt/profiles.yml
 .env
 .env.*
 !.env.example

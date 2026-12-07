@@ -2,7 +2,7 @@
 
 **Current checkpoint (2026-12-07).** All eight original milestones are complete. The September baseline and August backfill were verified and merged in [PR #12](https://github.com/Michael95-m/NYC-GREEN-TAXI-ANALYTICS/pull/12). The monthly Python ingestion command has now loaded July; raw, staging, and fact each contain 41,252 July-file rows (user-reported). Repeat ingestion loaded zero rows (user-reported), and the local repeat dbt artifact confirms zero fact rows affected, 34 results, and no failures.
 
-**Next action.** The monthly loader and [usage guide](ingestion.md) are committed in `b27c86e`. The [Airflow workflow](airflow/README.md) passed its manual July repeat run. Review and commit the Airflow setup, then add GitHub Actions checks.
+**Next action.** The monthly loader and Airflow setup are merged in [PR #15](https://github.com/Michael95-m/NYC-GREEN-TAXI-ANALYTICS/pull/15). The [CI workflow](ci.md) is implemented on `codex/github-actions-ci`, and its commands passed locally using a placeholder profile. Commit, push, and open a PR to verify the GitHub-hosted run.
 
 ## Original milestones
 
@@ -63,4 +63,4 @@ The August file contributed no September pickups. Twelve trips had September dro
 - [x] Verify the command on an already-loaded month and record the result. July rerun: stage `SKIPPED`, raw `LOAD_SKIPPED`, zero rows loaded. Repeat dbt build: zero fact rows affected, 34 results, no failures.
 - [x] Document required grants, environment loading, monthly commands, and verification in the [ingestion guide](ingestion.md).
 - [x] Add Airflow orchestration for the monthly ingestion and dbt build. The image build and DAG import passed. Manual July run `manual__2026-12-07T04:57:53.819838+00:00` succeeded after repairing download-volume ownership: stage `SKIPPED`, raw `LOAD_SKIPPED` with zero rows loaded, zero fact rows affected, 34 dbt results and no failures. Verified from Airflow task logs and the container's dbt artifact.
-- [ ] Add GitHub Actions checks for pull requests.
+- [ ] Add GitHub Actions checks for pull requests. The workflow validates locked dependencies, Python and shell syntax, Compose configuration, and dbt parsing without Snowflake credentials. Local checks passed; GitHub-hosted verification is pending.
