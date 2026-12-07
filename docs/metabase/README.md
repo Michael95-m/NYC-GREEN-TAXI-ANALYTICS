@@ -5,11 +5,11 @@
 Install Docker with Compose and start the Docker engine. Complete the [Snowflake and dbt setup](../../README.md) and build the two reporting tables in `NYC_TAXI.DEV`. Run this from the repository root:
 
 ```sh
-docker compose up -d
-docker compose logs -f metabase
+docker compose -f compose.metabase.yaml up -d
+docker compose -f compose.metabase.yaml logs -f metabase
 ```
 
-When initialization finishes, press Ctrl+C to leave the logs. Open [local Metabase](http://localhost:3001) and create a local administrator account. If port 3001 is occupied, run `METABASE_PORT=3002 docker compose up -d` and open port 3002 instead.
+When initialization finishes, press Ctrl+C to leave the logs. Open [local Metabase](http://localhost:3001) and create a local administrator account. If port 3001 is occupied, run `METABASE_PORT=3002 docker compose -f compose.metabase.yaml up -d` and open port 3002 instead.
 
 ## Connect Snowflake
 
@@ -38,4 +38,4 @@ The checks use the original September-only load. A later backfill can change tot
 
 ## Stop and resume
 
-Use `docker compose down` to stop. The named volume stores the local Metabase application database, including saved questions, connection settings, and dashboard layout. Run `docker compose up -d` from the same checkout to resume. The embedded database is for local practice. Removing the volume deletes this instance's saved setup.
+Use `docker compose -f compose.metabase.yaml down` to stop. The named volume stores the local Metabase application database, including saved questions, connection settings, and dashboard layout. Run `docker compose -f compose.metabase.yaml up -d` from the same checkout to resume. The embedded database is for local practice. Removing the volume deletes this instance's saved setup.

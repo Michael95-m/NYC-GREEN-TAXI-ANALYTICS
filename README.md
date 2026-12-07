@@ -81,6 +81,12 @@ commands, dbt builds, and verification.
 The [local Airflow guide](docs/airflow/README.md) runs the ingestion command
 and dbt build as a manually triggered workflow, separately from Metabase.
 
+Airflow also loaded the June 2026 file: **44,163 rows** matched across raw,
+staging, and fact. Its repeat run loaded zero additional raw rows and affected
+zero fact rows. Three June records have drop-off before pickup; they remain
+visible as a warning and are excluded from the pickup report's duration
+measures. See the [June verification](docs/project-progress.md#june-2026-airflow-verification).
+
 ## Pull request checks
 
 GitHub Actions validates locked dependencies, Python and shell syntax, Compose
