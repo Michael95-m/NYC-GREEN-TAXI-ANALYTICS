@@ -1,8 +1,8 @@
 # NYC Green Taxi project progress
 
-**Current checkpoint (2026-12-06).** All eight original milestones are complete. The September baseline and August backfill were verified and merged in [PR #12](https://github.com/Michael95-m/NYC-GREEN-TAXI-ANALYTICS/pull/12). The repeat build and isolated full rebuild passed all 34 steps.
+**Current checkpoint (2026-12-07).** All eight original milestones are complete. The September baseline and August backfill were verified and merged in [PR #12](https://github.com/Michael95-m/NYC-GREEN-TAXI-ANALYTICS/pull/12). The monthly Python ingestion command has now loaded July; raw, staging, and fact each contain 41,252 July-file rows (user-reported). Repeat ingestion loaded zero rows (user-reported), and the local repeat dbt artifact confirms zero fact rows affected, 34 results, and no failures.
 
-**Next action.** Automate monthly ingestion, starting with a repeat load that adds zero raw records.
+**Next action.** Review and commit the monthly ingestion script and [usage guide](ingestion.md), then add Airflow orchestration and GitHub Actions checks.
 
 ## Original milestones
 
@@ -59,5 +59,8 @@ The August file contributed no September pickups. Twelve trips had September dro
 
 ## Follow-up after milestone 8
 
-- [ ] Automate monthly ingestion with a command that accepts a year and month, downloads the TLC file, loads it, and reports the filename and row count.
-- [ ] Verify the command on an already-loaded month and record the result. The existing file should contribute zero additional raw records.
+- [x] Automate monthly ingestion with a command that accepts a year and month, downloads the TLC file, loads it, and reports the filename and row count. July 2026 loaded 41,252 rows.
+- [x] Verify the command on an already-loaded month and record the result. July rerun: stage `SKIPPED`, raw `LOAD_SKIPPED`, zero rows loaded. Repeat dbt build: zero fact rows affected, 34 results, no failures.
+- [x] Document required grants, environment loading, monthly commands, and verification in the [ingestion guide](ingestion.md).
+- [ ] Add Airflow orchestration for the monthly ingestion and dbt build.
+- [ ] Add GitHub Actions checks for pull requests.

@@ -68,6 +68,16 @@ recorded durations of 1,388 and 2,321 minutes warrant data-quality review.
 See the [backfill script](sql/raw/03_backfill_green_trips_2026_08.sql) and
 [verification tracker](docs/project-progress.md).
 
+## Monthly ingestion
+
+The Python command downloads a requested month, uploads it to the Snowflake
+stage, and loads the raw trip table. The July 2026 file added **41,252 rows**,
+with matching raw, staging, and fact counts. Repeat ingestion loaded zero
+additional rows, and the repeat dbt build affected zero fact rows.
+
+Follow the [monthly ingestion guide](docs/ingestion.md) for setup grants,
+commands, dbt builds, and verification.
+
 ## Initial scope and modeling
 
 Start with September 2026 Green Taxi trips and the taxi zone lookup.
@@ -84,6 +94,12 @@ Data and field documentation: [NYC TLC](https://www.nyc.gov/site/tlc/about/tlc-t
 
 ```text
 nyc-green-taxi-analytics/
+├── docs/
+│   ├── ingestion.md
+│   └── metabase/README.md
+├── scripts/
+│   ├── ingest_green_trips.py
+│   └── load_env.sh
 ├── sql/
 │   ├── setup/
 │   │   └── 01_snowflake_setup.sql
@@ -175,9 +191,7 @@ In the same terminal, start from the repository root. Load `.env`, move into
 the dbt project folder, and run the connection check:
 
 ```sh
-set -a
-source ./.env
-set +a
+source scripts/load_env.sh
 
 cd nyc_taxi_analytics
 dbt debug --profiles-dir .
@@ -188,7 +202,7 @@ and load `.env` again before running dbt.
 
 To validate the dbt configuration without connecting to Snowflake, run
 `dbt parse --profiles-dir .` from the dbt project folder. The dbt source definitions
-and models will be added in later milestones.
+and models are included in this repository.
 
 ## Load raw data into Snowflake
 
