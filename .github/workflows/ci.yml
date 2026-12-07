@@ -46,7 +46,7 @@ jobs:
           SNOWFLAKE_PRIVATE_KEY_PATH: /tmp/ci-placeholder.p8
           DBT_ENV_SECRET_NYC_TAXI_KEY_PASSPHRASE: ci-placeholder
         run: |
-          docker compose -f compose.yaml config --quiet
+          docker compose -f compose.metabase.yaml config --quiet
           docker compose -f compose.airflow.yaml config --quiet
 
       - name: Install dbt packages

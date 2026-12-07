@@ -90,7 +90,7 @@ docker compose -f compose.airflow.yaml up -d
 
 Named volumes retain the Airflow metadata, generated credentials, logs, and downloaded files.
 Removing these volumes deletes the local Airflow setup and run history.
-This Compose project is separate from the root `compose.yaml` used by Metabase.
+This Compose project is separate from the root `compose.metabase.yaml` used by Metabase.
 
 The PostgreSQL credentials in this file are local development defaults.
 Its database port is not published, and the Airflow UI is bound to localhost.

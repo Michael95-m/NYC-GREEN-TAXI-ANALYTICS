@@ -136,5 +136,19 @@ Replacing a historical file needs a deliberate reprocessing procedure because
 the incremental fact selects unseen source record identities. See the
 [incremental model guidance](../nyc_taxi_analytics/README.md).
 
-This workflow is currently run from the terminal. Airflow orchestration and
-GitHub Actions checks are planned next.
+The command can also run through the [local Airflow workflow](airflow/README.md).
+[GitHub Actions](ci.md) validates pull requests without loading data or
+connecting to Snowflake.
+
+## June verification through Airflow
+
+The first June 2026 run loaded **44,163 rows**. Snowflake queries confirmed
+the same June-file count in raw, staging, and fact. Repeating the workflow
+loaded **0 raw rows** and affected **0 fact rows**.
+
+The repeat dbt build completed with 6 successful models, 27 passing tests,
+and 1 warning test. The warning identifies 3 June-file records with drop-off
+before pickup. Those source records remain in the fact, and their invalid
+durations are excluded from the pickup activity report's duration measures.
+The same warning on a rerun is expected. See the
+[verification tracker](project-progress.md#june-2026-airflow-verification).

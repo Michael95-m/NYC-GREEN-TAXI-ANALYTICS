@@ -1,3 +1,4 @@
+# Start from the repo root: docker compose -f compose.metabase.yaml up -d
 services:
   metabase:
     image: metabase/metabase:v0.65.8

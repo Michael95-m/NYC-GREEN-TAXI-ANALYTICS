@@ -1,8 +1,8 @@
 # NYC Green Taxi project progress
 
-**Current checkpoint (2026-12-07).** All eight original milestones are complete. The September baseline and August backfill were verified and merged in [PR #12](https://github.com/Michael95-m/NYC-GREEN-TAXI-ANALYTICS/pull/12). The monthly Python ingestion command has now loaded July; raw, staging, and fact each contain 41,252 July-file rows (user-reported). Repeat ingestion loaded zero rows (user-reported), and the local repeat dbt artifact confirms zero fact rows affected, 34 results, and no failures.
+**Current checkpoint (2026-12-07).** All eight original milestones and the ingestion, Airflow, and CI extensions are complete. June's new-month Airflow load and repeat run are verified below. The repeat build had 6 successful models, 27 passing tests, and 1 warning test flagging 3 records; no tests failed.
 
-**Next action.** The monthly loader and Airflow setup are merged in [PR #15](https://github.com/Michael95-m/NYC-GREEN-TAXI-ANALYTICS/pull/15). The [CI workflow](ci.md) is implemented on `codex/github-actions-ci`, and its commands passed locally using a placeholder profile. Commit, push, and open a PR to verify the GitHub-hosted run.
+**Final handoff.** The agreed implementation and verification work is complete. Use the documented monthly commands or manually triggered Airflow DAG for another published month. The monthly loader and Airflow setup are merged in [PR #15](https://github.com/Michael95-m/NYC-GREEN-TAXI-ANALYTICS/pull/15), and the CI workflow is merged in [PR #16](https://github.com/Michael95-m/NYC-GREEN-TAXI-ANALYTICS/pull/16).
 
 ## Original milestones
 
@@ -63,4 +63,47 @@ The August file contributed no September pickups. Twelve trips had September dro
 - [x] Verify the command on an already-loaded month and record the result. July rerun: stage `SKIPPED`, raw `LOAD_SKIPPED`, zero rows loaded. Repeat dbt build: zero fact rows affected, 34 results, no failures.
 - [x] Document required grants, environment loading, monthly commands, and verification in the [ingestion guide](ingestion.md).
 - [x] Add Airflow orchestration for the monthly ingestion and dbt build. The image build and DAG import passed. Manual July run `manual__2026-12-07T04:57:53.819838+00:00` succeeded after repairing download-volume ownership: stage `SKIPPED`, raw `LOAD_SKIPPED` with zero rows loaded, zero fact rows affected, 34 dbt results and no failures. Verified from Airflow task logs and the container's dbt artifact.
-- [ ] Add GitHub Actions checks for pull requests. The workflow validates locked dependencies, Python and shell syntax, Compose configuration, and dbt parsing without Snowflake credentials. Local checks passed; GitHub-hosted verification is pending.
+- [x] Add GitHub Actions checks for pull requests. The workflow validates locked dependencies, Python and shell syntax, Compose configuration, and dbt parsing without Snowflake credentials. Local checks and the [first GitHub-hosted run](https://github.com/Michael95-m/NYC-GREEN-TAXI-ANALYTICS/actions/runs/47780429879) passed; PR #16 is merged.
+- [x] Verify an unseen month through Airflow, then repeat it. June's results are recorded below.
+
+## June 2026 Airflow verification
+
+Evidence: local Airflow task logs, the container's `target/run_results.json`,
+and read-only Snowflake queries. Both loads used `green_tripdata_2026-06.parquet`.
+
+| Check | Result |
+| --- | --- |
+| First Airflow ingestion | `LOADED`, 44,163 rows |
+| Raw / staging / fact counts after the first build | 44,163 / 44,163 / 44,163 |
+| Repeat Airflow ingestion | `LOAD_SKIPPED`, 0 rows loaded |
+| Repeat fact build | `rows_affected: 0` |
+| Repeat dbt results | 6 successful models, 27 passing tests, 1 warning test, no failures |
+
+First run: `manual__2026-12-07T08:33:04.040537+00:00`.
+Repeat run: `manual__2026-12-07T08:36:40.562700+00:00`.
+Repeat dbt artifact generated at `2026-12-07T08:37:22.013125Z`.
+
+The `warn_fct_trips_dropoff_before_pickup` test flagged June-file rows
+`39904`, `41337`, and `41387`. Each has a drop-off earlier than pickup.
+The warning remains on repeat builds because the records remain in the fact.
+The pickup activity report excludes these invalid durations from its duration
+sum and eligible duration count. Source records and timestamps are preserved.
+
+Inspected all four saved Metabase chart queries: each filters pickup dates
+from September 1 through September 30, 2026. Snowflake queries confirmed the
+June file contributes zero September pickups. Its pickup months contain 12
+May records, 44,150 June records, and 1 July record. Both September reporting
+tables sum to 46,650 trips. The September dashboard is unaffected by this
+June load; a June chart would use a different pickup-date filter.
+
+## Final wrap-up
+
+- [x] Record the new-month load, repeat behavior, and warning interpretation.
+- [x] Update the root README and ingestion guide to reflect the implemented automation.
+- [x] Verify the June load's impact on the current Metabase dashboard. All four saved charts use September pickup-date filters, and the June file contributes zero September pickups. The existing screenshots remain September examples.
+- [x] Prepare and review the final verification documentation and Metabase Compose rename, including updated commands and CI references.
+
+No additional infrastructure is required to finish this scope. Airflow remains
+local and manually triggered; CI validates code without connecting to Snowflake.
+Automatic scheduling, hosted deployment, and a permanent ingestion ledger are
+possible later extensions.
