@@ -1,7 +1,58 @@
 # NYC Green Taxi Analytics
 
-A learning project using Snowflake, dbt Core, and Metabase to turn NYC Green
-Taxi trip records into tested analytical models and a dashboard.
+An end-to-end analytics engineering pipeline using Airflow, Snowflake,
+dbt Core, and Metabase to turn NYC Green Taxi trip records into tested
+analytical models and a dashboard. It supports monthly ingestion, historical
+backfills, incremental transformations, and data quality tests.
+
+## Architecture
+
+```mermaid
+flowchart LR
+    TLC["NYC TLC monthly Parquet"] --> Python["Python ingestion"]
+    Zones["TLC zone lookup CSV"] --> Setup["Initial manual load"]
+    subgraph Snowflake["Snowflake · NYC_TAXI"]
+        Stage["RAW.TLC_STAGE"] --> Raw["RAW tables: trips and zones"]
+        Raw --> Staging["DEV staging views"]
+        Staging --> Core["DEV trip fact and zone dimension"]
+        Core --> Reports["DEV reporting tables"]
+    end
+    Python --> Stage
+    Setup --> Stage
+    Reports --> Metabase["Metabase dashboard"]
+    Airflow["Local Airflow · manual month input"] -. runs .-> Python
+    Airflow -. runs .-> dbt["dbt Core"]
+    dbt -. builds and tests .-> Staging
+    dbt -. builds and tests .-> Core
+    dbt -. builds and tests .-> Reports
+```
+
+Airflow coordinates the loader and dbt build. dbt executes transformations
+inside Snowflake. The current environment uses `RAW` and `DEV` schemas.
+GitHub Actions validates pull requests without Snowflake credentials.
+
+## Run the pipeline
+
+Complete [local setup](#local-setup), the [initial raw setup](docs/raw-setup.md),
+and the [ingestion grants](docs/ingestion.md#grant-the-service-role-ingestion-access)
+first. Then choose a published month and use either execution method:
+
+| Method | How to run |
+| --- | --- |
+| Terminal | From the repo root, run the commands below |
+| Airflow | Follow the [Airflow guide](docs/airflow/README.md), trigger `green_taxi_monthly`, and enter the month |
+
+```sh
+source scripts/load_env.sh
+uv run python scripts/ingest_green_trips.py 2026-06 --load
+uv run dbt deps --project-dir nyc_taxi_analytics --profiles-dir nyc_taxi_analytics
+uv run dbt build --project-dir nyc_taxi_analytics --profiles-dir nyc_taxi_analytics --select +fct_trips+
+```
+
+The loader downloads the file, uploads it to the stage, and loads the raw
+trip table. dbt builds the incremental fact, rebuilds the reports, and runs
+tests. See the [ingestion guide](docs/ingestion.md) for validation and repeat-run
+behavior, and the [Metabase guide](docs/metabase/README.md) to view the results.
 
 ## Business questions
 
@@ -94,12 +145,14 @@ configuration, and dbt parsing. It uses a placeholder profile and requires no
 Snowflake credentials. See the [CI guide](docs/ci.md) for what each check catches
 and how to run it locally. Data tests continue to run in the Airflow dbt build.
 
-## Initial scope and modeling
+## Data scope and modeling
 
-Start with September 2026 Green Taxi trips and the taxi zone lookup.
-Use a trip fact table with one row per source trip record and a zone dimension.
-Join the zone dimension for both pickup and drop-off locations.
-Preserve filename and source row number during loading to identify source records.
+Verified loads cover June through September 2026 Green Taxi files and the
+taxi zone lookup. The dashboard screenshots show September pickup activity.
+The trip fact contains one row per source trip record; the zone dimension
+contains one row per location ID and enriches both pickup and drop-off locations.
+Filename and file row number identify source records. Monthly files are treated
+as immutable; corrected files require deliberate reprocessing.
 
 Data and field documentation: [NYC TLC](https://www.nyc.gov/site/tlc/about/tlc-trip-record-data.page).
 
@@ -110,8 +163,18 @@ Data and field documentation: [NYC TLC](https://www.nyc.gov/site/tlc/about/tlc-t
 
 ```text
 nyc-green-taxi-analytics/
+├── .github/workflows/ci.yml
+├── airflow/
+│   ├── Dockerfile
+│   └── dags/green_taxi_monthly.py
+├── compose.airflow.yaml
+├── compose.metabase.yaml
 ├── docs/
+│   ├── raw-setup.md
 │   ├── ingestion.md
+│   ├── ci.md
+│   ├── project-progress.md
+│   ├── airflow/README.md
 │   └── metabase/README.md
 ├── scripts/
 │   ├── ingest_green_trips.py
@@ -220,61 +283,12 @@ To validate the dbt configuration without connecting to Snowflake, run
 `dbt parse --profiles-dir .` from the dbt project folder. The dbt source definitions
 and models are included in this repository.
 
-## Load raw data into Snowflake
+## Initial raw setup
 
-### 1. Download the files to the folder `data`
-
-In the root folder, execute the following.
-```sh
-mkdir -p data
-
-curl -fL 'https://d37ci6vzurychx.cloudfront.net/trip-data/green_tripdata_2026-09.parquet' \
-  -o data/green_tripdata_2026-09.parquet
-
-curl -fL 'https://d37ci6vzurychx.cloudfront.net/misc/taxi_zone_lookup.csv' \
-  -o data/taxi_zone_lookup.csv
-
-ls -lh data/
-```
-
-### 2. Create a stage and upload the files
-
-Open [the raw load script](sql/raw/02_load_raw_data.sql) in a Snowflake worksheet
-and run block A to set the worksheet context and create `TLC_STAGE`.
-
-In Snowsight, select **Ingestion → Add Data → Load files into a Stage**.
-Choose `NYC_TAXI.RAW.TLC_STAGE` and upload both files from the local `data/`
-folder into the root of the stage. Run block B to list and preview the files.
-
-### 3. Create and load the raw tables
-
-Run block C to set up the target tables. Run the `CREATE TABLE GREEN_TRIPS`
-statement only when the table is absent. It uses `INFER_SCHEMA` to read the
-columns and types from the Parquet file.
-
-Run block D to load the trip records and zone lookup. The Green Taxi load
-captures the source filename and row number. The zone load reads the four
-CSV columns in file order and skips the header.
-
-### 4. Verify the raw load
-
-Run block E and compare the counts with the first `COPY INTO` results. The
-zone row count should match the distinct zone ID count. To check for duplicate
-loads, rerun block D with the same files and confirm the counts stay the same.
-
-To confirm `DBT_NYC_TAXI_ROLE` can read both tables, activate the local
-environment and load `.env` as described above. Run this from inside
-`nyc_taxi_analytics/` using the local dbt profile:
-
-```sh
-dbt show --profiles-dir . --limit 2 --inline "
-  SELECT 'GREEN_TRIPS' AS TABLE_NAME, COUNT(*) AS LOADED_ROWS
-  FROM NYC_TAXI.RAW.GREEN_TRIPS
-  UNION ALL
-  SELECT 'TAXI_ZONES', COUNT(*)
-  FROM NYC_TAXI.RAW.TAXI_ZONES
-"
-```
+Create the stage, file formats, raw tables, and initial zone lookup using the
+[initial raw setup guide](docs/raw-setup.md). These steps prepare a new Snowflake
+environment. For subsequent monthly trip files, use the Python command or
+Airflow workflow in [Run the pipeline](#run-the-pipeline).
 
 ## Data quality
 
@@ -287,13 +301,14 @@ dbt show --profiles-dir . --limit 2 --inline "
 
 Track completed work, verification results, and the next action in the [project progress checklist](docs/project-progress.md).
 
-1. `setup/project`: uv environment, dbt structure, profile template, and README.
-2. `setup/snowflake`: user, role, warehouse, database, and schema setup SQL.
-3. `feat/raw-data`: raw loading scripts and source inspection.
-4. `feat/staging`: source definitions, staging models, and basic tests.
-5. `feat/core-models`: fact/dimension models with tests and documentation.
-6. `feat/data-quality`: additional business checks and documentation.
-7. `feat/reporting`: reporting models and Metabase dashboard instructions.
-8. `feat/incremental-loading`: additional months and incremental processing.
+- [x] 1. `setup/project`: uv environment, dbt structure, profile template, and README.
+- [x] 2. `setup/snowflake`: user, role, warehouse, database, and schema setup SQL.
+- [x] 3. `feat/raw-data`: raw loading scripts and source inspection.
+- [x] 4. `feat/staging`: source definitions, staging models, and basic tests.
+- [x] 5. `feat/core-models`: fact/dimension models with tests and documentation.
+- [x] 6. `feat/data-quality`: additional business checks and documentation.
+- [x] 7. `feat/reporting`: reporting models and Metabase dashboard instructions.
+- [x] 8. `feat/incremental-loading`: additional months and incremental processing.
 
-Merge each milestone into `main` before branching for the next one.
+Completed extensions: monthly Python ingestion, local Airflow orchestration,
+and GitHub Actions validation. See the progress checklist for evidence and limits.
