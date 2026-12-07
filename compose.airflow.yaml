@@ -1,0 +1,56 @@
+# Local Airflow practice environment; start separately from Metabase.
+name: nyc-taxi-airflow
+
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: airflow
+      POSTGRES_PASSWORD: airflow
+      POSTGRES_DB: airflow
+    volumes:
+      - airflow-postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U airflow -d airflow"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  airflow:
+    image: nyc-taxi-airflow:3.3.1
+    build:
+      context: .
+      dockerfile: airflow/Dockerfile
+    # Standalone initializes Airflow and starts its local components.
+    command: standalone
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${AIRFLOW_PORT:-8080}:8080"
+    environment:
+      AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://airflow:airflow@postgres/airflow
+      AIRFLOW__CORE__EXECUTOR: LocalExecutor
+      AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+      AIRFLOW__CORE__PARALLELISM: "2"
+      AIRFLOW__CORE__SIMPLE_AUTH_MANAGER_USERS: admin:admin
+      SNOWFLAKE_ACCOUNT: ${SNOWFLAKE_ACCOUNT:?Set SNOWFLAKE_ACCOUNT in the root .env}
+      SNOWFLAKE_PRIVATE_KEY_PATH: /run/secrets/snowflake_key.p8
+      DBT_ENV_SECRET_NYC_TAXI_KEY_PASSPHRASE: ${DBT_ENV_SECRET_NYC_TAXI_KEY_PASSPHRASE:?Set the key passphrase in the root .env}
+    volumes:
+      # Persist configuration, generated login credentials, and logs locally.
+      - airflow-home:/opt/airflow
+      - ./airflow/dags:/opt/airflow/dags:ro
+      - taxi-downloads:/opt/taxi/data
+      # Mount the local private key at a container path; never bake it into the image.
+      - type: bind
+        source: ${SNOWFLAKE_PRIVATE_KEY_PATH:?Set the absolute private key path in the root .env}
+        target: /run/secrets/snowflake_key.p8
+        read_only: true
+        bind:
+          create_host_path: false
+
+volumes:
+  airflow-postgres:
+  airflow-home:
+  taxi-downloads:

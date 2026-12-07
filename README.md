@@ -78,6 +78,9 @@ additional rows, and the repeat dbt build affected zero fact rows.
 Follow the [monthly ingestion guide](docs/ingestion.md) for setup grants,
 commands, dbt builds, and verification.
 
+The [local Airflow guide](docs/airflow/README.md) runs the ingestion command
+and dbt build as a manually triggered workflow, separately from Metabase.
+
 ## Initial scope and modeling
 
 Start with September 2026 Green Taxi trips and the taxi zone lookup.

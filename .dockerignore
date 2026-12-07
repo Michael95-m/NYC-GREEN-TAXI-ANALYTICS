@@ -1,0 +1,24 @@
+# Send only the files needed by the Airflow image to Docker.
+**
+!README.md
+!pyproject.toml
+!uv.lock
+!airflow/
+!airflow/Dockerfile
+!scripts/
+!scripts/ingest_green_trips.py
+!nyc_taxi_analytics/
+!nyc_taxi_analytics/dbt_project.yml
+!nyc_taxi_analytics/packages.yml
+!nyc_taxi_analytics/package-lock.yml
+!nyc_taxi_analytics/profiles.yml.example
+!nyc_taxi_analytics/models/
+!nyc_taxi_analytics/models/**
+!nyc_taxi_analytics/macros/
+!nyc_taxi_analytics/macros/**
+!nyc_taxi_analytics/tests/
+!nyc_taxi_analytics/tests/**
+!nyc_taxi_analytics/seeds/
+!nyc_taxi_analytics/seeds/**
+!nyc_taxi_analytics/snapshots/
+!nyc_taxi_analytics/snapshots/**
