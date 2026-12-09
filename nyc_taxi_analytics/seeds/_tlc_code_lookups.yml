@@ -1,0 +1,43 @@
+version: 2
+
+seeds:
+  - name: tlc_vendors
+    description: Code labels from the NYC TLC Green Taxi trip record data dictionary.
+    columns:
+      - name: vendor_id
+        data_tests:
+          - not_null
+          - unique
+      - name: vendor_name
+        data_tests:
+          - not_null
+  - name: tlc_rate_codes
+    description: Code labels from the NYC TLC Green Taxi trip record data dictionary.
+    columns:
+      - name: rate_code_id
+        data_tests:
+          - not_null
+          - unique
+      - name: rate_code_name
+        data_tests:
+          - not_null
+  - name: tlc_payment_types
+    description: Code labels from the NYC TLC Green Taxi trip record data dictionary.
+    columns:
+      - name: payment_type
+        data_tests:
+          - not_null
+          - unique
+      - name: payment_type_name
+        data_tests:
+          - not_null
+  - name: tlc_trip_types
+    description: Code labels from the NYC TLC Green Taxi trip record data dictionary.
+    columns:
+      - name: trip_type
+        data_tests:
+          - not_null
+          - unique
+      - name: trip_type_name
+        data_tests:
+          - not_null

@@ -31,6 +31,8 @@ models:
           - not_null
       - name: vendor_id
         description: TLC trip provider code.
+      - name: vendor_name
+        description: TLC provider label, Missing for a null code or Unmapped for a code absent from the lookup.
       - name: pickup_datetime
         description: Recorded pickup date and time.
       - name: dropoff_datetime
@@ -39,14 +41,20 @@ models:
         description: Source flag indicating whether the record was stored before transmission.
       - name: rate_code_id
         description: Reported fare rate code.
+      - name: rate_code_name
+        description: TLC final rate label. Code 99 is Null/unknown, a SQL null is Missing, and an unrecognized code is Unmapped.
       - name: passenger_count
         description: Reported number of passengers.
       - name: trip_distance
         description: Reported trip distance in miles.
       - name: payment_type
         description: Source payment method code.
+      - name: payment_type_name
+        description: TLC payment label. Code 5 is Unknown, a SQL null is Missing, and an unrecognized code is Unmapped.
       - name: trip_type
         description: Source trip type code.
+      - name: trip_type_name
+        description: TLC trip type label. A SQL null is Missing and an unrecognized code is Unmapped.
       - name: request_source
         description: Trip request source as reported in the input.
       - name: pickup_location_id

@@ -1,7 +1,8 @@
 {{ config(
     materialized='incremental',
     incremental_strategy='merge',
-    unique_key='trip_key'
+    unique_key='trip_key',
+    on_schema_change='fail'
 ) }}
 
 WITH TRIPS AS 
@@ -26,10 +27,14 @@ FROM {{ ref('dim_zones')   }}
 )
 SELECT  
         t.vendor_id
+    ,   case when t.vendor_id is null then 'Missing'
+             else coalesce(v.vendor_name, 'Unmapped') end as vendor_name
     ,   t.pickup_datetime
     ,   t.dropoff_datetime
     ,   t.store_and_forward_flag
     ,   t.rate_code_id
+    ,   case when t.rate_code_id is null then 'Missing'
+             else coalesce(r.rate_code_name, 'Unmapped') end as rate_code_name
     ,   t.pickup_location_id
     ,   p.location_id as pickup_zone_id
     ,   coalesce(p.BOROUGH, '') as pickup_borough
@@ -51,7 +56,11 @@ SELECT
     ,   t.improvement_surcharge
     ,   t.total_amount
     ,   t.payment_type
+    ,   case when t.payment_type is null then 'Missing'
+             else coalesce(pay.payment_type_name, 'Unmapped') end as payment_type_name
     ,   t.trip_type
+    ,   case when t.trip_type is null then 'Missing'
+             else coalesce(tt.trip_type_name, 'Unmapped') end as trip_type_name
     ,   t.congestion_surcharge
     ,   t.cbd_congestion_fee
     ,   t.request_source
@@ -67,3 +76,11 @@ LEFT JOIN zones p -- p means pickup
 ON t.PICKUP_LOCATION_ID = p.LOCATION_ID
 LEFT JOIN  zones d -- d means dropoff
 ON t.DROPOFF_LOCATION_ID = d.LOCATION_ID
+LEFT JOIN {{ ref('tlc_vendors') }} v
+ON t.vendor_id = v.vendor_id
+LEFT JOIN {{ ref('tlc_rate_codes') }} r
+ON t.rate_code_id = r.rate_code_id
+LEFT JOIN {{ ref('tlc_payment_types') }} pay
+ON t.payment_type = pay.payment_type
+LEFT JOIN {{ ref('tlc_trip_types') }} tt
+ON t.trip_type = tt.trip_type

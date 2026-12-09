@@ -5,6 +5,31 @@ dbt Core, and Metabase to turn NYC Green Taxi trip records into tested
 analytical models and a dashboard. It supports monthly ingestion, historical
 backfills, incremental transformations, and data quality tests.
 
+## Business questions
+
+- How many trips were recorded each day?
+- Which pickup zones and hours were busiest?
+- How did average fare and trip duration differ by borough?
+
+Recorded trips describe observed activity; they do not measure unmet demand.
+Keep fare amount, tip amount, and total amount as separate measures.
+
+## Data scope and modeling
+
+Verified loads cover June through September 2026 Green Taxi files and the
+taxi zone lookup. The dashboard screenshots show September pickup activity.
+The trip fact contains one row per source trip record; the zone dimension
+contains one row per location ID and enriches both pickup and drop-off locations.
+Filename and file row number identify source records. Monthly files are treated
+as immutable; corrected files require deliberate reprocessing. The
+[dbt model overview](nyc_taxi_analytics/README.md#model-overview) lists the grain
+and purpose of each model.
+
+Data and field documentation: [NYC TLC](https://www.nyc.gov/site/tlc/about/tlc-trip-record-data.page).
+
+- [Green Taxi trips, September 2026 (Parquet)](https://d37ci6vzurychx.cloudfront.net/trip-data/green_tripdata_2026-09.parquet)
+- [Taxi zones (CSV)](https://d37ci6vzurychx.cloudfront.net/misc/taxi_zone_lookup.csv)
+
 ## Architecture
 
 ```mermaid
@@ -31,6 +56,19 @@ Airflow coordinates the loader and dbt build. dbt executes transformations
 inside Snowflake. The current environment uses `RAW` and `DEV` schemas.
 GitHub Actions validates pull requests without Snowflake credentials.
 
+## How this project was built
+
+1. **Set up the project and warehouse.** Install the locked Python dependencies, configure dbt, and create the Snowflake schemas and service role. [Local setup](#local-setup)
+2. **Load the first source data.** Load the September trip file and the taxi zone lookup, then inspect the raw tables. [Initial raw setup](docs/raw-setup.md)
+3. **Build and test the dbt models.** Standardize the source columns in staging, build the trip fact and zone dimension, then test keys, zone joins, and row reconciliation. [Model overview](nyc_taxi_analytics/README.md#model-overview) · [Data quality](#data-quality)
+4. **Build the reporting tables and dashboard.** Aggregate trips by day and by pickup date, hour, and location. Use the two reports in Metabase. [Dashboard](#dashboard)
+5. **Add incremental loading and prove it can be rerun.** Backfill August, repeat the load, and compare the incremental result with a full rebuild. [Backfill verification](#incremental-backfill-verification)
+6. **Automate repeatable work.** Add the monthly Python loader, run it with the dbt build in local Airflow, and validate pull requests with GitHub Actions. [Monthly ingestion](#monthly-ingestion) · [Pull request checks](#pull-request-checks)
+
+The [project tracker](docs/project-progress.md) records the original milestones,
+verification results, and planned improvements. To reproduce the current pipeline
+on a fresh checkout, start with [Run the pipeline](#run-the-pipeline).
+
 ## Run the pipeline
 
 Complete [local setup](#local-setup), the [initial raw setup](docs/raw-setup.md),
@@ -53,15 +91,6 @@ The loader downloads the file, uploads it to the stage, and loads the raw
 trip table. dbt builds the incremental fact, rebuilds the reports, and runs
 tests. See the [ingestion guide](docs/ingestion.md) for validation and repeat-run
 behavior, and the [Metabase guide](docs/metabase/README.md) to view the results.
-
-## Business questions
-
-- How many trips were recorded each day?
-- Which pickup zones and hours were busiest?
-- How did average fare and trip duration differ by borough?
-
-Recorded trips describe observed activity; they do not measure unmet demand.
-Keep fare amount, tip amount, and total amount as separate measures.
 
 ## Dashboard
 
@@ -148,20 +177,6 @@ GitHub Actions validates locked dependencies, Python and shell syntax, Compose
 configuration, and dbt parsing. It uses a placeholder profile and requires no
 Snowflake credentials. See the [CI guide](docs/ci.md) for what each check catches
 and how to run it locally. Data tests continue to run in the Airflow dbt build.
-
-## Data scope and modeling
-
-Verified loads cover June through September 2026 Green Taxi files and the
-taxi zone lookup. The dashboard screenshots show September pickup activity.
-The trip fact contains one row per source trip record; the zone dimension
-contains one row per location ID and enriches both pickup and drop-off locations.
-Filename and file row number identify source records. Monthly files are treated
-as immutable; corrected files require deliberate reprocessing.
-
-Data and field documentation: [NYC TLC](https://www.nyc.gov/site/tlc/about/tlc-trip-record-data.page).
-
-- [Green Taxi trips, September 2026 (Parquet)](https://d37ci6vzurychx.cloudfront.net/trip-data/green_tripdata_2026-09.parquet)
-- [Taxi zones (CSV)](https://d37ci6vzurychx.cloudfront.net/misc/taxi_zone_lookup.csv)
 
 ## Project structure
 
@@ -300,19 +315,3 @@ Airflow workflow in [Run the pipeline](#run-the-pipeline).
 - Trips with a drop-off before pickup raise a warning and stay in the fact table.
 - The September 2026 batch contained 46,676 trips with zero missing or
   unmatched location IDs and zero drop-offs before pickup.
-
-## Milestones
-
-Track completed work, verification results, and the next action in the [project progress checklist](docs/project-progress.md).
-
-- [x] 1. `setup/project`: uv environment, dbt structure, profile template, and README.
-- [x] 2. `setup/snowflake`: user, role, warehouse, database, and schema setup SQL.
-- [x] 3. `feat/raw-data`: raw loading scripts and source inspection.
-- [x] 4. `feat/staging`: source definitions, staging models, and basic tests.
-- [x] 5. `feat/core-models`: fact/dimension models with tests and documentation.
-- [x] 6. `feat/data-quality`: additional business checks and documentation.
-- [x] 7. `feat/reporting`: reporting models and Metabase dashboard instructions.
-- [x] 8. `feat/incremental-loading`: additional months and incremental processing.
-
-Completed extensions: monthly Python ingestion, local Airflow orchestration,
-and GitHub Actions validation. See the progress checklist for evidence and limits.
