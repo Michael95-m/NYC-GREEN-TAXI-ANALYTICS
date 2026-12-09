@@ -99,3 +99,18 @@ considered complete.
 For corrected files, replace the affected raw batch first, then rebuild the fact
 and downstream reports with `dbt build --profiles-dir . --full-refresh --select +fct_trips+`.
 This also refreshes historical zone labels after a lookup change.
+
+### TLC code labels
+
+Four [dbt seeds](seeds/) map provider, rate, payment, and trip type codes
+using the [TLC Green Taxi data dictionary](https://www.nyc.gov/assets/tlc/downloads/pdf/data_dictionary_trip_records_green.pdf).
+The fact keeps the original codes and adds readable names. `Missing` means
+the source code was SQL `NULL`. `Unmapped` means a non-null code is absent
+from the lookup. The documented unknown codes retain their TLC labels,
+including rate code `99` and payment type `5`.
+
+For an existing environment, run the full refresh command above once to load
+the seeds and populate the four new label columns on historical rows. An
+ordinary incremental build rejects the schema change so it cannot leave
+historical labels unpopulated. After any later lookup label changes, use the
+same full refresh command to update historical labels.

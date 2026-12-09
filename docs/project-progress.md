@@ -1,8 +1,13 @@
 # NYC Green Taxi project progress
 
-**Current checkpoint (2026-12-07).** All eight original milestones and the ingestion, Airflow, and CI extensions are complete. June's new-month Airflow load and repeat run are verified below. The repeat build had 6 successful models, 27 passing tests, and 1 warning test flagging 3 records; no tests failed.
+**Pause checkpoint (2026-12-09).** The eight original milestones and the ingestion, Airflow, and CI extensions are complete. The portfolio pipeline and dashboard are already usable.
 
-**Baseline handoff.** The original implementation and verification work is complete. The agreed dbt improvements below are future scope, to work through one at a time after reviewing the dashboard exposure. The monthly loader and Airflow setup are merged in [PR #15](https://github.com/Michael95-m/NYC-GREEN-TAXI-ANALYTICS/pull/15), and the CI workflow is merged in [PR #16](https://github.com/Michael95-m/NYC-GREEN-TAXI-ANALYTICS/pull/16).
+- The Metabase exposure was validated and merged in [PR #19](https://github.com/Michael95-m/NYC-GREEN-TAXI-ANALYTICS/pull/19).
+- The follow-up adds the README walkthrough, four TLC code lookups, and the [payment mix analysis](../nyc_taxi_analytics/analyses/payment_mix_by_pickup_borough.sql). The analysis is exploratory and the dashboard still uses its two reporting models.
+- The isolated lookup build reconciled all 172,778 trip records. After the DEV refresh, the payment check confirmed 28,056 missing payment codes and 2 records explicitly coded unknown. The three existing invalid timestamp records still raise a warning.
+- On return, start with explicit duration quality flags. Model contracts, SQLFluff, and Cortex Analyst remain planned.
+
+**Baseline handoff.** The monthly loader and Airflow setup are merged in [PR #15](https://github.com/Michael95-m/NYC-GREEN-TAXI-ANALYTICS/pull/15), and the CI workflow is merged in [PR #16](https://github.com/Michael95-m/NYC-GREEN-TAXI-ANALYTICS/pull/16). June's new-month Airflow load and repeat run are verified below.
 
 ## Original milestones
 
@@ -120,19 +125,19 @@ possible later extensions.
 
 The exposure is descriptive metadata. It does not change transformations,
 test results, or the live Metabase dashboard. README presentation improvements
-are merged in PR #18. The exposure is on `feat/dashboard-exposure` for review.
+are merged in PR #18. The exposure is merged in PR #19.
 
 ## Agreed future dbt improvements
 
 Scope agreed on 2026-12-07 after reviewing the external recommendations.
 Implement one bounded change at a time, explain it, and review its results
-together before proceeding. The exposure code is already prepared; its review
-and the remaining improvements below are planned work.
+together before proceeding.
 
-### 1. Review and finish the dashboard exposure
+### 1. Dashboard exposure
 
-- [ ] Walk through `models/exposures.yml` and explain its two reporting-model dependencies.
-- [ ] View the exposure's lineage locally, then commit and merge after review and CI.
+- [x] Walk through `models/exposures.yml` and verify its two reporting-model dependencies in the dbt manifest.
+- [x] Commit, push, and merge the exposure branch.
+- [ ] Walk through the lineage visually in dbt Docs as a learning exercise.
 
 Done when the user can trace a dashboard chart back to its reporting model
 and upstream fact, staging models, and sources.
