@@ -2,7 +2,7 @@
 
 **Current checkpoint (2026-12-07).** All eight original milestones and the ingestion, Airflow, and CI extensions are complete. June's new-month Airflow load and repeat run are verified below. The repeat build had 6 successful models, 27 passing tests, and 1 warning test flagging 3 records; no tests failed.
 
-**Final handoff.** The agreed implementation and verification work is complete. Use the documented monthly commands or manually triggered Airflow DAG for another published month. The monthly loader and Airflow setup are merged in [PR #15](https://github.com/Michael95-m/NYC-GREEN-TAXI-ANALYTICS/pull/15), and the CI workflow is merged in [PR #16](https://github.com/Michael95-m/NYC-GREEN-TAXI-ANALYTICS/pull/16).
+**Baseline handoff.** The original implementation and verification work is complete. The agreed dbt improvements below are future scope, to work through one at a time after reviewing the dashboard exposure. The monthly loader and Airflow setup are merged in [PR #15](https://github.com/Michael95-m/NYC-GREEN-TAXI-ANALYTICS/pull/15), and the CI workflow is merged in [PR #16](https://github.com/Michael95-m/NYC-GREEN-TAXI-ANALYTICS/pull/16).
 
 ## Original milestones
 
@@ -107,3 +107,112 @@ No additional infrastructure is required to finish this scope. Airflow remains
 local and manually triggered; CI validates code without connecting to Snowflake.
 Automatic scheduling, hosted deployment, and a permanent ingestion ledger are
 possible later extensions.
+
+## Portfolio documentation follow-up
+
+- [x] Add a dashboard exposure linking Metabase to both reporting models. A fresh
+  parse confirms that the exposure directly references both reporting models.
+  Its lineage includes all six project models and both TLC raw sources,
+  `green_trips` and `taxi_zones`. Documentation generation with an empty
+  catalog also passed using the placeholder profile, without connecting to
+  Snowflake.
+- [x] Document how to inspect and view the exposure's lineage locally.
+
+The exposure is descriptive metadata. It does not change transformations,
+test results, or the live Metabase dashboard. README presentation improvements
+are merged in PR #18. The exposure is on `feat/dashboard-exposure` for review.
+
+## Agreed future dbt improvements
+
+Scope agreed on 2026-12-07 after reviewing the external recommendations.
+Implement one bounded change at a time, explain it, and review its results
+together before proceeding. The exposure code is already prepared; its review
+and the remaining improvements below are planned work.
+
+### 1. Review and finish the dashboard exposure
+
+- [ ] Walk through `models/exposures.yml` and explain its two reporting-model dependencies.
+- [ ] View the exposure's lineage locally, then commit and merge after review and CI.
+
+Done when the user can trace a dashboard chart back to its reporting model
+and upstream fact, staging models, and sources.
+
+### 2. Add explicit duration quality flags
+
+- [ ] Define separate treatments for missing timestamps and drop-off before pickup. Keep the original timestamps and every source record.
+- [ ] Expose the agreed flags at trip grain and document their meanings and null behavior. Use specific names instead of a broad `is_anomaly` label.
+- [ ] Keep reporting duration eligibility consistent with those flags. Long durations remain review candidates unless a justified business rule is agreed.
+- [ ] Add focused unit tests for normal, zero, negative, and missing durations. Refresh existing incremental fact records deliberately if new columns are added there.
+- [ ] Verify reconciliation and unchanged trip keys/counts, and confirm the three known June records are still visible.
+
+Done when consumers can distinguish invalid and missing durations, and the
+report's eligible duration count still follows the documented rule.
+
+### 3. Learn and apply model contracts
+
+- [ ] Start with `dim_zones`, then consider the stable reporting tables. Declare all output columns and verified Snowflake data types.
+- [ ] Show that an intentional output name or type mismatch fails a build in an isolated test environment, then restore the valid model.
+- [ ] Keep uniqueness, relationship, and reconciliation tests. Contracts enforce output structure and do not replace data quality tests.
+- [ ] Evaluate the larger incremental fact separately, including compatible `on_schema_change` behavior, before adding its contract.
+
+Done when the user understands the contract failure and the valid model builds
+successfully with its existing tests.
+
+### 4. Add SQLFluff to the existing CI workflow
+
+- [ ] Choose a small, documented set of Snowflake SQL formatting and lint rules and pin compatible development dependencies.
+- [ ] Verify the templating approach works with this project's macros and the credential-free CI profile. The dbt templater can require database access for some compile-time macros; do not add Snowflake secrets simply to enable linting.
+- [ ] Format and review the affected SQL, preserving model names, grain, joins, and calculations.
+- [ ] Add the lint command to the existing pull request workflow and verify both local linting and a GitHub-hosted run.
+
+Done when a real formatting violation fails CI and the corrected SQL passes,
+with the existing validation checks still running.
+
+### 5. Add a Snowflake semantic view and Cortex Analyst use case
+
+Roadmap only, agreed on 2026-12-07. Begin after the preceding walkthroughs
+and dbt improvements. This feature has not been implemented or enabled.
+
+**Use case:** Ask natural-language questions about recorded Green Taxi pickup
+activity, inspect the generated SQL, and compare its answer with our tested
+reporting queries. Start in Snowsight's Cortex Analyst interface.
+
+- [ ] Confirm account/region availability, required privileges, and expected Cortex and warehouse costs before enabling the feature. Use a role scoped to the reporting data needed for the demo.
+- [ ] Define one Snowflake semantic view, provisionally `NYC_TAXI.DEV.SV_GREEN_TAXI_PICKUP_ACTIVITY`, over `rpt_green_taxi_pickup_activity`. Its logical table retains the report's pickup date, hour, and original pickup location ID grain.
+- [ ] Document date, hour, location ID/name, and borough dimensions. Explain that month means pickup month, zone names can repeat across IDs, unknown locations remain represented, and recorded pickups do not measure unmet demand.
+- [ ] Define trip count as `sum(trip_count)`, reported fare as `sum(total_fare_amount)`, average fare as `sum(total_fare_amount) / nullif(sum(fare_count), 0)`, and average duration in minutes as `sum(total_duration_seconds) / nullif(sum(duration_count), 0) / 60`. Preserve signed fare treatment and duration eligibility; do not average precomputed averages.
+- [ ] Add at least five reviewed question/SQL examples, using the semantic view's supported verified-query format. Cover a monthly total, top zones with IDs, an hourly comparison, a borough average fare, and an average duration aggregated across multiple days.
+- [ ] Compare generated SQL and executed results with reference reporting queries at the same filters and grain. Verify at least one paraphrased question and one ambiguous or unsupported request; inspect clarification behavior rather than accepting an invented metric or date range.
+- [ ] Store the semantic definition, setup commands, example questions, expected answers, evaluation results, and cleanup instructions in the repository. Explain how to re-create or validate the view after changes to the upstream report.
+
+Example questions:
+
+- Which ten pickup zones recorded the most trips in September 2026?
+- How many pickups occurred at East Harlem North, location ID 74, at hour 8 in September 2026?
+- What was the average reported fare by pickup borough in June 2026?
+- What was the average eligible trip duration by borough across June and July 2026?
+
+Done when reviewed questions produce correct results against the reference
+SQL, the user can explain the metrics and inspect the generated SQL, and
+the access, cost, and unsupported-question limitations are documented.
+
+Use Snowflake semantic views for this Cortex Analyst integration. A dbt
+exposure documents downstream dependencies; it does not define these AI
+business semantics. Adding dbt's separate Semantic Layer/MetricFlow is not
+a prerequisite for this scope. Start with one aggregate report so the demo
+does not introduce a join between the two reporting tables and multiply counts.
+A custom chatbot, Cortex Agent, Cortex Search, and Metabase integration are
+outside the initial use case.
+
+References: [Cortex Analyst](https://docs.snowflake.com/en/user-guide/snowflake-cortex/cortex-analyst),
+[semantic views](https://docs.snowflake.com/en/user-guide/views-semantic/semantic-view-yaml-spec),
+and [verified queries](https://docs.snowflake.com/en/user-guide/views-semantic/verified-query-repository).
+
+### Conditional ideas and excluded rewrites
+
+- Add an intermediate model when repeated or complex transformations justify it; the folder itself is not a requirement.
+- Consider unknown dimension members only with a defined BI need. Preserve original source IDs, handle non-null unmatched IDs explicitly, and retain TLC's existing special IDs 264 and 265. The current relationship tests already fail on unmatched non-null IDs.
+- Defer `dim_date`, zone snapshots, and extra testing/observability packages until there is a concrete calendar, changing-source, or monitoring requirement.
+- Keep the current `stg_`, `fct_`, `dim_`, and `rpt_` names; do not rename models solely to imitate another convention. YAML is already split by layer.
+- Keep the source filename/row-number identity and immutable-file correction procedure. Do not replace it with a hash of mutable trip attributes or a three-day pickup-date cutoff; those changes can collapse source records or miss historical backfills.
+- Add clustering only after measured query behavior justifies it. Do not enforce blanket non-negative fare rules or quarantine trips solely because of an arbitrary duration threshold.

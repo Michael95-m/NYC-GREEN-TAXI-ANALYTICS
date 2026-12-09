@@ -67,6 +67,10 @@ Keep fare amount, tip amount, and total amount as separate measures.
 
 [Rebuild this dashboard in Metabase](docs/metabase/README.md)
 
+The [dbt dashboard exposure](nyc_taxi_analytics/models/exposures.yml) records
+its reporting-model dependencies. See [dashboard lineage](nyc_taxi_analytics/README.md#dashboard-lineage)
+to explore the graph locally.
+
 The daily trips chart uses `rpt_green_taxi_daily`. The zone ranking, hourly pickup chart, and borough comparison use `rpt_green_taxi_pickup_activity`.
 
 ### Daily trips
