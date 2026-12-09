@@ -1,0 +1,17 @@
+version: 2
+
+exposures:
+  - name: nyc_green_taxi_dashboard
+    label: NYC Green Taxi Analytics
+    type: dashboard
+    url: http://localhost:3001/dashboard/2-nyc-green-taxi-analytics
+    description: >
+      Local Metabase dashboard showing September 2026 pickup activity.
+      Daily trips use rpt_green_taxi_daily. The top pickup zones, hourly
+      pickups by zone, and borough comparison use rpt_green_taxi_pickup_activity.
+      All four saved charts filter by September pickup dates.
+    owner:
+      name: Michael95-m
+    depends_on:
+      - ref('rpt_green_taxi_daily')
+      - ref('rpt_green_taxi_pickup_activity')

@@ -18,6 +18,40 @@ in `NYC_TAXI.RAW`. Model folders do not create separate Snowflake schemas.
 | `rpt_green_taxi_daily` | One pickup date | Track daily trips and monetary totals. |
 | `rpt_green_taxi_pickup_activity` | One observed pickup date, hour, and location ID | Compare pickup activity, fares, and durations across zones and hours. |
 
+## Dashboard lineage
+
+The [dashboard exposure](models/exposures.yml) documents the Metabase dashboard
+as a downstream consumer of both reporting models. dbt can follow these
+dependencies back through the fact, dimensions, staging models, and sources.
+
+From the repository root, inspect the dashboard's upstream models without
+connecting to Snowflake:
+
+```sh
+uv run dbt ls --project-dir nyc_taxi_analytics --profiles-dir .github/dbt \
+  --select +exposure:nyc_green_taxi_dashboard --resource-type model
+```
+
+To view the lineage graph locally, first run `dbt deps`, then parse and generate
+docs with an empty warehouse catalog. These commands also run from the repo root:
+
+```sh
+uv run dbt deps --project-dir nyc_taxi_analytics --profiles-dir .github/dbt
+uv run dbt parse --project-dir nyc_taxi_analytics --profiles-dir .github/dbt
+uv run dbt docs generate --no-compile --empty-catalog \
+  --project-dir nyc_taxi_analytics --profiles-dir .github/dbt
+uv run dbt docs serve --host 127.0.0.1 --port 8081 \
+  --project-dir nyc_taxi_analytics --profiles-dir .github/dbt
+```
+
+Open the docs URL printed by dbt and select the exposure to view its lineage.
+The empty catalog omits warehouse column metadata; model descriptions and
+dependencies are still available. Choose another port if 8081 is in use.
+
+The exposure documents dependencies; it does not create, refresh, or validate
+the live Metabase dashboard. Its URL points to the existing local installation.
+Update it when recreating the dashboard with a different host, port, or ID.
+
 ## Model conventions
 
 State what one row represents in each model's YAML description. Name the source

@@ -36,6 +36,14 @@ order by pickup_date;
 
 The checks use the original September-only load. A later backfill can change totals if another file contains September pickups. Compare your layout with the [dashboard screenshots](../../README.md#dashboard).
 
+## Trace the dashboard's data dependencies
+
+The [dbt exposure](../../nyc_taxi_analytics/models/exposures.yml) links this
+dashboard to `rpt_green_taxi_daily` and `rpt_green_taxi_pickup_activity`.
+Follow the [lineage instructions](../../nyc_taxi_analytics/README.md#dashboard-lineage)
+to see their upstream dependencies. If you recreate the dashboard, update
+the exposure URL to match its actual Metabase address and dashboard ID.
+
 ## Stop and resume
 
 Use `docker compose -f compose.metabase.yaml down` to stop. The named volume stores the local Metabase application database, including saved questions, connection settings, and dashboard layout. Run `docker compose -f compose.metabase.yaml up -d` from the same checkout to resume. The embedded database is for local practice. Removing the volume deletes this instance's saved setup.
