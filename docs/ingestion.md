@@ -9,8 +9,11 @@ Run dbt afterwards to update the fact and reporting tables.
 Follow the root README's [local setup](../README.md#local-setup) and
 [initial raw setup](raw-setup.md) first. The monthly
 command uses the existing service user, warehouse, stage, file format, and raw
-table; it does not create them. The raw table must include `SOURCE_FILENAME`
-and `SOURCE_FILE_ROW_NUMBER`.
+table. The raw table must include `SOURCE_FILENAME` and
+`SOURCE_FILE_ROW_NUMBER`. Run [the ingestion ledger setup](../sql/raw/04_ingestion_log.sql)
+once as the raw schema owner before running the monthly loader or Airflow DAG.
+The setup creates the ledger and its writer lock and grants access to the
+ingestion role.
 
 The taxi zone lookup is shared across months. Keep the existing lookup for
 this backfill; there is no need to download and load it again for each trip file.
@@ -64,12 +67,14 @@ From the repository root, replace `2026-07` with the published file month:
 uv run python scripts/ingest_green_trips.py 2026-07 --load
 ```
 
-`--load` includes the upload. The script reuses a local file with Parquet
-header and footer markers, or downloads it into the ignored `data/` folder.
-This marker check is a basic format check, not a complete Parquet validation.
-It then uploads to `NYC_TAXI.RAW.TLC_STAGE` and copies only the requested file
-into `RAW.GREEN_TRIPS`, preserving source filename and file row number.
-The load aborts on data errors.
+`--load` includes the upload. The script reuses a local Parquet file or
+downloads it into the ignored `data/` folder. Add `--refresh-download` to
+download the current file from TLC and check for a revision. The loader
+hashes a local snapshot and stages new candidates under a separate path.
+The loader checks the required TLC columns and has Snowflake parse the
+candidate into a fresh temporary table. After validating the row count and
+row numbers, it publishes the raw rows and ledger record in one transaction.
+The raw rows keep the original monthly filename and source row numbers.
 
 To run only part of the workflow:
 
@@ -80,7 +85,21 @@ To run only part of the workflow:
 | `2026-07 --load` | Download, stage, and load the raw table |
 
 For the verified July load, the script reported **41,252 rows loaded**.
-An upload may report `SKIPPED` if the file is already staged.
+The standalone `--upload` option can report `SKIPPED` if the file is already staged.
+
+| Loader result | Meaning |
+| --- | --- |
+| `LOADED` | The file was absent from raw and the ledger. The loader publishes the validated rows and records their checksum, count, stage path, and registration time. |
+| `ALREADY_LOADED` | The checksum and raw row count agree with the ledger. The loader adds zero rows. |
+| `REGISTERED_EXISTING` | A batch predates the ledger and its row numbers and values match the candidate in both directions. The loader registers the checksum and adds zero rows. The registration time is when this check ran. |
+| Revision or reconciliation error | The current candidate or raw batch differs from what was previously accepted. Investigate before reprocessing the file. |
+
+The ledger and raw batch are checked again under a writer lock before
+publishing. Use this command for CLI and Airflow loads so both paths respect
+that lock. Coordinate any manual raw corrections with the ingestion workflow.
+For a restatement of a registered file, update the accepted checksum and raw
+batch together, then rebuild the fact and reports. The monthly loader handles
+first loads, verified legacy registrations, and exact reruns.
 
 ## 4. Build the dbt models
 
@@ -117,20 +136,20 @@ WHERE source_filename = 'green_tripdata_2026-07.parquet';
 For July, each layer contained **41,252 rows**. Check by source file because
 some records can have pickup dates outside the file month.
 
-Repeat the ingestion command and dbt build with the same inputs. The verified
-July repeat reported `LOAD_SKIPPED`, `rows loaded: 0`, and
+Repeat the ingestion command and dbt build with the same inputs. With the
+ledger in place, expect `ALREADY_LOADED` and `rows loaded: 0`. Before the
+ledger was added, the verified July repeat reported `LOAD_SKIPPED`, `rows loaded: 0`, and
 `File was loaded before.` The fact's `adapter_response.rows_affected` in
 `nyc_taxi_analytics/target/run_results.json` was **0**, with **34 results and
 0 failures**. File counts should remain unchanged after reruns.
 
 ## Current limits
 
-Monthly files are treated as immutable. The command leaves existing staged
-files in place and relies on Snowflake load history to skip previously loaded
-files; that history is not a permanent deduplication ledger. See Snowflake's
-[load metadata rules](https://docs.snowflake.com/en/user-guide/data-load-considerations-load#load-metadata).
-Do not use
-`FORCE = TRUE` for a routine rerun.
+Monthly file names identify logical batches. When TLC publishes a different
+version under the same name, the loader stops for review. Use
+`--refresh-download` to check the published copy. The ledger records the
+accepted checksum and remains the record of what was loaded after
+[Snowflake COPY metadata expires](https://docs.snowflake.com/en/user-guide/data-load-considerations-load#load-metadata).
 
 Replacing a historical file needs a deliberate reprocessing procedure because
 the incremental fact selects unseen source record identities. See the
