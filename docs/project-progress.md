@@ -137,10 +137,10 @@ together before proceeding.
 
 - [x] Walk through `models/exposures.yml` and verify its two reporting-model dependencies in the dbt manifest.
 - [x] Commit, push, and merge the exposure branch.
-- [ ] Walk through the lineage visually in dbt Docs as a learning exercise.
+- [ ] Review the dashboard lineage in dbt Docs.
 
-Done when the user can trace a dashboard chart back to its reporting model
-and upstream fact, staging models, and sources.
+The lineage should trace each reporting model to its upstream fact, staging
+models, and sources.
 
 ### 2. Add explicit duration quality flags
 
@@ -153,14 +153,14 @@ and upstream fact, staging models, and sources.
 Done when consumers can distinguish invalid and missing durations, and the
 report's eligible duration count still follows the documented rule.
 
-### 3. Learn and apply model contracts
+### 3. Add dbt model contracts
 
 - [ ] Start with `dim_zones`, then consider the stable reporting tables. Declare all output columns and verified Snowflake data types.
 - [ ] Show that an intentional output name or type mismatch fails a build in an isolated test environment, then restore the valid model.
 - [ ] Keep uniqueness, relationship, and reconciliation tests. Contracts enforce output structure and do not replace data quality tests.
 - [ ] Evaluate the larger incremental fact separately, including compatible `on_schema_change` behavior, before adding its contract.
 
-Done when the user understands the contract failure and the valid model builds
+Verify that a schema mismatch fails the build and that the valid model builds
 successfully with its existing tests.
 
 ### 4. Add SQLFluff to the existing CI workflow

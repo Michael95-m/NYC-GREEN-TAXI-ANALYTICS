@@ -151,13 +151,50 @@ version under the same name, the loader stops for review. Use
 accepted checksum and remains the record of what was loaded after
 [Snowflake COPY metadata expires](https://docs.snowflake.com/en/user-guide/data-load-considerations-load#load-metadata).
 
-Replacing a historical file needs a deliberate reprocessing procedure because
-the incremental fact selects unseen source record identities. See the
-[incremental model guidance](../nyc_taxi_analytics/README.md).
-
 The command can also run through the [local Airflow workflow](airflow/README.md).
 [GitHub Actions](ci.md) validates pull requests without loading data or
 connecting to Snowflake.
+
+## Replace one corrected monthly file
+
+Use this procedure when a corrected Parquet file supersedes a file already in
+`RAW.GREEN_TRIPS`. An ordinary monthly rerun keeps the staged file and the fact
+only inserts new source keys. A corrected file can change values, remove rows,
+or move trips to different row positions.
+
+1. **Identify and back up the batch.** Find the exact stored `source_filename`
+   in `RAW.GREEN_TRIPS`, including any path prefix. Record its row count and
+   save its rows in a backup table. Pause overlapping ingestion and dbt builds
+   until validation is complete.
+2. **Load and validate the revision separately.** Upload the corrected file
+   to a separate stage path and load it into a fresh scratch table with the
+   same columns as `RAW.GREEN_TRIPS`. Reuse the [loader's Parquet mapping](../scripts/ingest_green_trips.py),
+   including `METADATA$FILE_ROW_NUMBER`. Compare the loaded count with the
+   corrected file's count, check that row numbers are present and unique,
+   and record the revision path and expected changes. Set the scratch rows'
+   `source_filename` to the original stored batch name so both versions
+   represent the same logical file in the warehouse.
+3. **Replace only that batch in raw.** In one Snowflake session, open a
+   transaction, delete rows filtered by that exact `source_filename`, and
+   insert the validated scratch rows using an explicit column list. Before
+   committing, verify the batch count and row-number uniqueness. Roll back
+   if any statement or check fails. Create the scratch and backup tables
+   before beginning the transaction. [Snowflake transactions](https://docs.snowflake.com/en/sql-reference/transactions)
+4. **Rebuild and reconcile.** From the repo root with the environment loaded,
+   run:
+
+   ```sh
+   uv run dbt build --project-dir nyc_taxi_analytics --profiles-dir nyc_taxi_analytics --full-refresh --select '+fct_trips+'
+   ```
+
+   Verify that the corrected file's counts match across raw, staging, and fact,
+   and that the rest of the file counts stayed the same. Spot-check the
+   corrected values in the fact and the affected reporting totals. A key-only
+   check can pass even when a value at the same row position changed.
+5. **Resume or recover.** Once the checks pass, resume normal runs. If the dbt
+   rebuild fails after the raw change commits, resolve the failure and retry the
+   full refresh. To undo the correction, replace that batch with the saved rows
+   in a new transaction and rebuild again.
 
 ## June verification through Airflow
 

@@ -96,9 +96,10 @@ Treat loaded source files as immutable. Repeating a build with identical input
 adds zero fact records. Source uniqueness tests must pass before ingestion is
 considered complete.
 
-For corrected files, replace the affected raw batch first, then rebuild the fact
-and downstream reports with `dbt build --profiles-dir . --full-refresh --select +fct_trips+`.
-This also refreshes historical zone labels after a lookup change.
+For corrected files, follow the [single-file replacement procedure](../docs/ingestion.md#replace-one-corrected-monthly-file),
+then rebuild the fact and downstream reports with
+`dbt build --profiles-dir . --full-refresh --select +fct_trips+`. This also
+refreshes historical zone labels after a lookup change.
 
 ### TLC code labels
 
