@@ -1,7 +1,7 @@
 # Run Airflow locally
 
 This setup starts Airflow 3.3.1 with a PostgreSQL metadata database using
-Docker Compose. It uses Airflow's `standalone` command for local practice.
+Docker Compose. It uses Airflow's `standalone` command for local development.
 PostgreSQL stores orchestration metadata; the taxi data stays in Snowflake.
 
 The manually triggered `green_taxi_monthly` DAG runs `ingest_month` followed
@@ -94,7 +94,6 @@ This Compose project is separate from the root `compose.metabase.yaml` used by M
 
 The PostgreSQL credentials in this file are local development defaults.
 Its database port is not published, and the Airflow UI is bound to localhost.
-This setup is intended for local practice.
 
 ## Download directory permissions
 

@@ -132,9 +132,12 @@ Trips with missing lookup attributes remain in the mart. Rank known location IDs
 by trip count and use their names and IDs together as chart labels.
 
 Average fare includes signed, non-null fares, including zero. Average duration
-includes trips whose drop-off is at or after pickup. Both averages divide the
-summed measure by its own eligible trip count after grouping. An empty
-denominator produces a null average.
+includes trips whose drop-off is at or after pickup, including zero-length
+trips. Missing timestamps and drop-offs before pickup are excluded from the
+duration calculation. There is no upper duration cutoff, so unusually long
+trips can increase the mean for a zone or borough if they fall within the
+selected pickup dates. Both averages divide the summed measure by its own
+eligible trip count after grouping. An empty denominator produces a null average.
 
 ## Incremental backfill verification
 

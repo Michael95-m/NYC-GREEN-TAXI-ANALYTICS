@@ -46,4 +46,4 @@ the exposure URL to match its actual Metabase address and dashboard ID.
 
 ## Stop and resume
 
-Use `docker compose -f compose.metabase.yaml down` to stop. The named volume stores the local Metabase application database, including saved questions, connection settings, and dashboard layout. Run `docker compose -f compose.metabase.yaml up -d` from the same checkout to resume. The embedded database is for local practice. Removing the volume deletes this instance's saved setup.
+Use `docker compose -f compose.metabase.yaml down` to stop. The named volume stores the local Metabase application database, including saved questions, connection settings, and dashboard layout. Run `docker compose -f compose.metabase.yaml up -d` from the same checkout to resume. The embedded database is for local development. Removing the volume deletes this instance's saved setup.
